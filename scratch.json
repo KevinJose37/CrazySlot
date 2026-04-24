@@ -1,0 +1,813 @@
+{
+  "storeLang": {
+    "lang": "es"
+  },
+  "storeMain": {
+    "userSchemeSelect": "default",
+    "wsConnectionStatus": false,
+    "modalNoConnect": false,
+    "modalError": "",
+    "wsLastSendMessage": 1776969117,
+    "handshakeFired": false
+  },
+  "storeLocale": {
+    "lang": "es",
+    "langPageLoaded": {
+      "es": [
+        "common",
+        "page-live-crazy-time",
+        "page-live-common",
+        "page-live-crazy-time-common"
+      ]
+    },
+    "LangPageReadyToMerge": [
+      {
+        "key": "siteFooterLang",
+        "value": "Esta p\u00e1gina en otros idiomas"
+      },
+      {
+        "key": "siteFooterUsefulLinks",
+        "value": "Enlaces \u00fatiles"
+      },
+      {
+        "key": "siteFooterUsefulLinks1",
+        "value": "Conteo de cartas en Blackjack"
+      },
+      {
+        "key": "siteFooterUsefulLinks2",
+        "value": "Rastreador de Crazy Time"
+      },
+      {
+        "key": "siteFooterUsefulLinksFunky",
+        "value": "Rastreador de Funky Time"
+      },
+      {
+        "key": "siteFooterUsefulLinks3",
+        "value": "Rastreador de Monopoly"
+      },
+      {
+        "key": "siteFooterUsefulLinks4",
+        "value": "Crazy Time bot de Telegram"
+      },
+      {
+        "key": "siteFooterUsefulLinks5",
+        "value": "Rastreador de Lightning Storm"
+      },
+      {
+        "key": "layoutBlackJackHand",
+        "value": "Conteo manual de cartas en el Blackjack"
+      },
+      {
+        "key": "layoutLiveGame",
+        "value": "Juegos en vivo"
+      },
+      {
+        "key": "layoutRoulette",
+        "value": "Ruletas"
+      },
+      {
+        "key": "layoutBaccarat",
+        "value": "Bacar\u00e1"
+      },
+      {
+        "key": "layoutArticle",
+        "value": "Art\u00edculos"
+      },
+      {
+        "key": "layoutTelegramBot",
+        "value": "Bots de Telegram"
+      },
+      {
+        "key": "layoutProvider",
+        "value": "Proveedores"
+      },
+      {
+        "key": "layoutPrice",
+        "value": "Precios"
+      },
+      {
+        "key": "breadcrumbsHome",
+        "value": "In\u00edcio"
+      },
+      {
+        "key": "breadcrumbsLiveGame",
+        "value": "Juegos en vivo"
+      },
+      {
+        "key": "layoutFooterCookiePolicy",
+        "value": "Pol\u00edtica de cookies"
+      },
+      {
+        "key": "layoutFooterPrivacyPolicy",
+        "value": "Pol\u00edtica de privacidad"
+      },
+      {
+        "key": "layoutFooterContact",
+        "value": "Contactos"
+      },
+      {
+        "key": "liveGameOffline",
+        "value": "Desconectado"
+      },
+      {
+        "key": "blackjackSpyTablesSettingMinBetTooltip",
+        "value": "Apuesta m\u00ednima estimada"
+      },
+      {
+        "key": "universalShowAll",
+        "value": "Mostrar todas las mesas ({countTable})"
+      },
+      {
+        "key": "universalPlayCheaper",
+        "value": "C\u00f3mo jugar m\u00e1s barato"
+      },
+      {
+        "key": "bjCommonAdv",
+        "value": "\u00a1Servicio innovador para el conteo de cartas en Live Blackjack! \u00a1Gana con facilidad!"
+      },
+      {
+        "key": "blackjackSpySubscribeError1",
+        "value": "Las mesas con True Count mayor a 1 est\u00e1n disponibles solo para suscriptores de nivel <span class=\"text-blackjack\">Blackjack</span> y superior"
+      },
+      {
+        "key": "blackjackSpySubscribeError2",
+        "value": "Las mesas con True Count mayor a 1 y apuesta m\u00ednima superior a \u20ac10 est\u00e1n disponibles \u00fanicamente para suscriptores del nivel <span class=\"text-blackjack-spy\">Blackjack SPY</span>"
+      },
+      {
+        "key": "user-auth",
+        "value": "Inicio de sesi\u00f3n"
+      },
+      {
+        "key": "user-exit",
+        "value": "Cerrar sesi\u00f3n"
+      },
+      {
+        "key": "user-auth-help",
+        "value": "Si tienes problemas al iniciar sesi\u00f3n, por favor, utiliza el navegador Chrome o Firefox. Especialmente los usuarios de navegadores no est\u00e1ndar en dispositivos m\u00f3viles suelen tener problemas con la autenticaci\u00f3n."
+      },
+      {
+        "key": "userSubscribeLvl",
+        "value": "Nivel de suscripci\u00f3n"
+      },
+      {
+        "key": "userSubscribeLvlEdit",
+        "value": "Gesti\u00f3n de suscripci\u00f3n"
+      },
+      {
+        "key": "userSubscribeFinish",
+        "value": "Fecha de finalizaci\u00f3n"
+      },
+      {
+        "key": "noHandshakeTitle",
+        "value": "El problema con la conexi\u00f3n al servidor"
+      },
+      {
+        "key": "noHandshakeDescription",
+        "value": "Si tienes problemas para conectarte al servidor, por favor, intenta actualizar la p\u00e1gina, si eso no ayuda \u2014 <a href='/es/contact'>cont\u00e1ctanos</a>."
+      },
+      {
+        "key": "modalBonusGrab",
+        "value": "Obtener un bono"
+      },
+      {
+        "key": "modalBonusWebFooter",
+        "value": "La publicidad ayuda a hacer el sitio web gratuito"
+      },
+      {
+        "key": "modalBonusAppFooter",
+        "value": "La publicidad ayuda a hacer que la aplicaci\u00f3n sea gratuita"
+      },
+      {
+        "key": "modalAdClosedButtonText",
+        "value": "Cerrar"
+      },
+      {
+        "key": "modalNoAds",
+        "value": "Eliminar la publicidad"
+      },
+      {
+        "key": "win1",
+        "value": "Bono del 500% hasta 950 $"
+      },
+      {
+        "key": "win2",
+        "value": "Reembolso de hasta el 30%"
+      },
+      {
+        "key": "win3",
+        "value": "+70 tiradas gratis"
+      },
+      {
+        "key": "win1_rus",
+        "value": "Bono del 500% hasta 75,000 \u20bd"
+      },
+      {
+        "key": "win2_rus",
+        "value": "Reembolso de hasta el 30%"
+      },
+      {
+        "key": "win3_rus",
+        "value": "+ 5 000 \u20bd por la instalaci\u00f3n de la aplicaci\u00f3n"
+      },
+      {
+        "key": "dragon-money-1",
+        "value": "\u00a1Bonificaci\u00f3n del 5% en dep\u00f3sitos con criptomonedas!"
+      },
+      {
+        "key": "dragon-money-2",
+        "value": "Bono diario sin dep\u00f3sito"
+      },
+      {
+        "key": "dragon-money-3",
+        "value": "Reembolsos semanales + varios premios"
+      },
+      {
+        "key": "slotsLV-1",
+        "value": "3000$ + 300 tiradas gratis en el primer dep\u00f3sito"
+      },
+      {
+        "key": "slotsLV-2",
+        "value": "Juegos con crupieres en vivo"
+      },
+      {
+        "key": "slotsLV-3",
+        "value": "\u00a1Una gran variedad de opciones para recargar tu cuenta!"
+      },
+      {
+        "key": "ignition-1",
+        "value": "\u00a1Bono de 3000 d\u00f3lares!"
+      },
+      {
+        "key": "ignition-2",
+        "value": "El mejor bono en juegos con crupier en vivo de la industria"
+      },
+      {
+        "key": "bovada-1",
+        "value": "\u00a13750$ de bono para nuevos jugadores!"
+      },
+      {
+        "key": "bovada-2",
+        "value": "Recarga tanto con criptomoneda como con tarjeta VISA o MasterCard"
+      },
+      {
+        "key": "mostbet-1",
+        "value": "Bono de hasta {moneyValue} para nuevos jugadores"
+      },
+      {
+        "key": "mostbet-2",
+        "value": "+ 100 FS por instalar la aplicaci\u00f3n en el tel\u00e9fono"
+      },
+      {
+        "key": "mostbet-3",
+        "value": "+ \u00a1Bono diario en la rueda de la fortuna!"
+      },
+      {
+        "key": "babu88-bd-1",
+        "value": "Bono del 50% hasta \u09f313,000 en juegos en vivo"
+      },
+      {
+        "key": "babu88-bd-2",
+        "value": "Bono semanal de hasta \u09f325,000"
+      },
+      {
+        "key": "babu88-bd-3",
+        "value": "5% bono de recarga"
+      },
+      {
+        "key": "babu88-in-1",
+        "value": "Bono del 100% hasta \u20b920,000 en juegos en vivo"
+      },
+      {
+        "key": "babu88-in-2",
+        "value": "15% bonificaci\u00f3n diaria actualizable"
+      },
+      {
+        "key": "babu88-in-3",
+        "value": "5% bono de recarga"
+      },
+      {
+        "key": "bets-io-1",
+        "value": "\u00a1Bono de hasta 1 BTC en el primer dep\u00f3sito!"
+      },
+      {
+        "key": "bets-io-2",
+        "value": "Reembolso de hasta el 20% en todas las apuestas."
+      },
+      {
+        "key": "bets-io-3",
+        "value": "\u00a1Bono de recarga diario de hasta 10.000 $!"
+      },
+      {
+        "key": "stake-1",
+        "value": "El casino en l\u00ednea m\u00e1s grande del mundo!"
+      },
+      {
+        "key": "stake-2",
+        "value": "Torneo diario de 100,000 d\u00f3lares"
+      },
+      {
+        "key": "stake-3",
+        "value": "Pagos instant\u00e1neos"
+      },
+      {
+        "key": "roobet-1",
+        "value": "Reembolso diario"
+      },
+      {
+        "key": "roobet-2",
+        "value": "Reembolso semanal"
+      },
+      {
+        "key": "roobet-3",
+        "value": "Bono mensual"
+      },
+      {
+        "key": "1x-1",
+        "value": "\u00a1Uno de los casinos en l\u00ednea m\u00e1s antiguos del mundo!"
+      },
+      {
+        "key": "1x-2",
+        "value": "Bono para nuevos jugadores de hasta 1500$"
+      },
+      {
+        "key": "9winz-1",
+        "value": "Bono de bienvenida del 450%, hasta 300000\u20b9"
+      },
+      {
+        "key": "9winz-2",
+        "value": "Reembolso diario de hasta \u20b930000"
+      },
+      {
+        "key": "9winz-3",
+        "value": "Reembolso semanal de hasta \u20b980000"
+      },
+      {
+        "key": "table-exclusive",
+        "value": "Mesa exclusiva"
+      },
+      {
+        "key": "table-available-here",
+        "value": "Disponible en"
+      },
+      {
+        "key": "table-available-here-title",
+        "value": "Mesa disponible en estos casinos"
+      },
+      {
+        "key": "babu88-direct-1",
+        "value": "N.\u00ba 1 Tragamonedas de casino"
+      },
+      {
+        "key": "babu88-direct-2",
+        "value": "100% de bono en el primer dep\u00f3sito en tragamonedas + 5% del dep\u00f3sito y 1% de bono por volumen de juego"
+      },
+      {
+        "key": "vavada-1",
+        "value": "Uno de los casinos en l\u00ednea m\u00e1s antiguos del mundo"
+      },
+      {
+        "key": "vavada-2",
+        "value": "Bono de bienvenida de hasta 1000$"
+      },
+      {
+        "key": "vavada-3",
+        "value": "\u00a1Jackpots exclusivos de hasta 1 000 000$"
+      },
+      {
+        "key": "8xBet-1",
+        "value": "\u00a1Uno de los casinos m\u00e1s grandes de Brasil!"
+      },
+      {
+        "key": "8xBet-2",
+        "value": "\u00a1Reembolso diario!"
+      },
+      {
+        "key": "8xBet-3",
+        "value": "\u00a1Una enorme cantidad de bonificaciones!"
+      },
+      {
+        "key": "telegramBotUniversalTitle",
+        "value": "Bot de Telegram"
+      },
+      {
+        "key": "liveGameCrazyTimeCrazyBonusTitleSub",
+        "value": "Estad\u00edsticas de los tama\u00f1os de ganancia en cada una de las flappers en el juego Crazy Bonus"
+      },
+      {
+        "key": "liveGameCrazyTimeCrazyBonusTooltip1",
+        "value": "Cuanto m\u00e1s brillante sea la sombra del tri\u00e1ngulo, m\u00e1s frecuentemente caer\u00e1 el tama\u00f1o del multiplicador que le interesa"
+      },
+      {
+        "key": "liveGameCrazyTimeCrazyBonusTooltip2",
+        "value": "El factor principal ca\u00eda con frecuencia"
+      },
+      {
+        "key": "liveGameCrazyTimeCrazyBonusTooltip3",
+        "value": "El gran multiplicador raramente ca\u00eda"
+      },
+      {
+        "key": "liveGameCrazyTimeCashHuntTitleSub",
+        "value": "Estad\u00edsticas de aciertos en cada celda del juego Cash Hunt"
+      },
+      {
+        "key": "liveGameCrazyTimeCashHuntTooltip1",
+        "value": "Cuanto m\u00e1s brillante sea el color, con mayor frecuencia aparecer\u00e1 el tama\u00f1o del multiplicador que le interesa en esta celda"
+      },
+      {
+        "key": "liveGameCrazyTimeCashHuntTooltip2",
+        "value": "Los factores grandes a menudo caen en esta celda"
+      },
+      {
+        "key": "liveGameCrazyTimeCashHuntTooltip3",
+        "value": "Los factores grandes casi no entran en esta celda"
+      },
+      {
+        "key": "liveGameCrazyTimeSlotTitle",
+        "value": "Coincidencia con la ranura"
+      },
+      {
+        "key": "liveGameCrazyTimeSlotTitleSub",
+        "value": "Las \u00faltimas coincidencias con la ranura y sus multiplicadores"
+      },
+      {
+        "key": "crazy-time-block-h2-regular",
+        "value": "Sector \u00ab{sectorName}\u00bb"
+      },
+      {
+        "key": "crazy-time-block-desc-regular",
+        "value": "Informaci\u00f3n sobre cu\u00e1nto tiempo ha pasado desde que no sali\u00f3 el sector \u00ab{sectorName}\u00bb y el historial de expectativas"
+      },
+      {
+        "key": "crazy-time-block-desc-bonus",
+        "value": "Estad\u00edsticas, seguimiento e historial de aparici\u00f3n del sector {sectorName}"
+      },
+      {
+        "key": "crazy-time-block-wait-sector",
+        "value": "Historial de eventos"
+      },
+      {
+        "key": "crazy-time-block-bonus-result",
+        "value": "Los \u00faltimos resultados del juego de bonificaci\u00f3n"
+      },
+      {
+        "key": "crazy-time-block-bonus-CoinFlip-best",
+        "value": "Historia de la espera de la ca\u00edda del mayor de los dos factores"
+      },
+      {
+        "key": "crazy-time-block-bonus-CrazyBonus-flapper",
+        "value": "Indicadores en el juego Crazy Bonus"
+      },
+      {
+        "key": "crazy-time-block-bonus-CashHunt-square",
+        "value": "Celdas en el juego Cash Hunt"
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeBonusSector",
+        "value": "En esta secci\u00f3n puedes estudiar detalladamente las estad\u00edsticas de las apariciones de juegos de bonificaci\u00f3n. Esta secci\u00f3n te proporciona informaci\u00f3n valiosa sobre la frecuencia de los rondas de bonificaci\u00f3n, permiti\u00e9ndote entender mejor la din\u00e1mica y predecir posibles eventos en el juego. Sigue los cambios y toma decisiones informadas al seguir los datos de los sectores de bonificaci\u00f3n en el juego Crazy Time."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeCrazyBonus",
+        "value": "En esta secci\u00f3n puedes ver informaci\u00f3n detallada sobre la frecuencia de aparici\u00f3n de multiplicadores grandes y peque\u00f1os en cada uno de los indicadores, as\u00ed como la frecuencia de eventos con coeficientes de multiplicaci\u00f3n altos y multiplicadores m\u00e1s bajos en diferentes indicadores en el juego Crazy Bonus."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeCashHunt",
+        "value": "Aqu\u00ed podr\u00e1s analizar con qu\u00e9 frecuencia se producen eventos con altos coeficientes de multiplicaci\u00f3n en las diferentes casillas del juego Cash Hunt. Esta informaci\u00f3n te permite tomar decisiones m\u00e1s conscientes y acercarte estrat\u00e9gicamente a participar en el juego de bonificaci\u00f3n."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeRegularSector",
+        "value": "Aqu\u00ed puedes estudiar la estad\u00edstica de las ca\u00eddas de los sectores digitales comunes. Esta secci\u00f3n proporciona datos detallados sobre la frecuencia de aparici\u00f3n de los sectores digitales comunes, permiti\u00e9ndote analizar las tendencias y tomar decisiones correctas durante el juego. Sigue la estad\u00edstica para entender mejor las probabilidades y la din\u00e1mica de los eventos en el juego Crazy Time."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeTopSlot",
+        "value": "Esta secci\u00f3n proporciona informaci\u00f3n sobre la frecuencia con la que el tambor coincide con la ranura superior en el juego y las ganancias reciben una multiplicaci\u00f3n adicional."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeTracking",
+        "value": "Sigue en tiempo real todas las rondas del juego Crazy Time, recibe notificaciones sobre la aparici\u00f3n de ciertos sectores."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeStats",
+        "value": "La estad\u00edstica del juego Crazy Time te permite analizar datos sobre la ca\u00edda de sectores, multiplicadores y otros eventos en el juego. Sigue las estad\u00edsticas para comprender mejor las probabilidades y la din\u00e1mica de los eventos en el juego Crazy Time. El sitio no solo proporciona un historial de ca\u00edda de sectores espec\u00edficos, sino tambi\u00e9n informaci\u00f3n sobre la ca\u00edda de multiplicadores y la ca\u00edda de sectores en juegos de bonificaci\u00f3n."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeStatsDescription",
+        "value": "Estad\u00edsticas del juego {gameName} y el historial de resultados. Datos detallados de cada sector y cada juego de bonificaci\u00f3n. Descubre con qu\u00e9 frecuencia aparecen multiplicadores, sectores y juegos de bonificaci\u00f3n. Sigue las estad\u00edsticas para comprender mejor las probabilidades y la din\u00e1mica de los eventos en el juego {gameName}."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeTrackerDescription",
+        "value": "El rastreador de {gameName}, descubre cu\u00e1nto tiempo ha pasado y con qu\u00e9 multiplicador ha aparecido Crazy Bonus, Pachinko o cualquier otro sector en el juego {gameName}."
+      },
+      {
+        "key": "liveGamePageTextCrazyTimeAbout",
+        "value": "<p>Crazy Time es un juego de show de azar, desarrollado por la compa\u00f1\u00eda Evolution Gaming. El juego se lleva a cabo en vivo con un crupier en vivo y es una combinaci\u00f3n de la rueda de la fortuna y rondas de bonificaci\u00f3n.</p><p>La parte principal del juego es que los jugadores apuestan a d\u00f3nde se detendr\u00e1 el flapper en la rueda giratoria. La rueda est\u00e1 dividida en 54 sectores, 45 de los cuales son multiplicadores num\u00e9ricos (del 1 al 10), y 9 son juegos de bonificaci\u00f3n.</p><p>Los multiplicadores aumentan la ganancia del jugador de acuerdo con el coeficiente especificado. Por ejemplo, una apuesta en el multiplicador x10 cuando se gana se pagar\u00e1 10 veces m\u00e1s.</p><p>Los bonos son oportunidades adicionales para ganar. En los juegos de bonificaci\u00f3n, los jugadores pueden ganar grandes sumas de dinero, incluyendo hasta 25,000 veces su apuesta.</p><p><strong>Los bonos en Crazy Time:</strong></p><ul><li><strong>Coin Flip:</strong> el crupier lanza una moneda y los jugadores recibir\u00e1n ganancias m\u00e1s grandes o m\u00e1s peque\u00f1as (dependiendo del lado en que caiga la moneda).</li><li><strong>Pachinko:</strong> el crupier lanza un disco brillante y el jugador recibir\u00e1 el multiplicador que est\u00e9 indicado en la celda en la que caiga el disco.</li><li><strong>Cash Hunt:</strong> los jugadores eligen uno de los 108 sectores, detr\u00e1s de los cuales se esconden premios en efectivo.</li><li><strong>Crazy Time:</strong> los jugadores eligen uno de los tres flappers y reciben el tama\u00f1o del multiplicador al que apunta el flapper seleccionado</li></ul>"
+      },
+      {
+        "key": "liveGamePageTextTitle",
+        "value": "Sobre el juego {gameName}"
+      },
+      {
+        "key": "liveGamePageTextLinkTitle",
+        "value": "Enlaces \u00fatiles"
+      },
+      {
+        "key": "liveGamePageTextLinkTg",
+        "value": "Bot de Telegram que sigue {gameName} de {providerName}"
+      },
+      {
+        "key": "liveGamePageTextTrackingTitle",
+        "value": "{gameName} seguimiento"
+      },
+      {
+        "key": "liveGamePageTextStatsTitle",
+        "value": "{gameName} estad\u00edsticas en vivo"
+      },
+      {
+        "key": "liveGamePageTextTrackingH2",
+        "value": "Trekking {gameName}"
+      },
+      {
+        "key": "liveGamePageTextTrackingDescription",
+        "value": "Sigue en vivo cada ronda y pronostica los resultados utilizando estrategias y an\u00e1lisis."
+      },
+      {
+        "key": "liveGamePageTextSignalH2",
+        "value": "Se\u00f1ales de {gameName}"
+      },
+      {
+        "key": "liveGamePageTextSignalDescription",
+        "value": "Una secci\u00f3n clave para todos los jugadores que buscan utilizar sus oportunidades de victoria de la manera m\u00e1s efectiva. Aqu\u00ed encontrar\u00e1 datos anal\u00edticos detallados y enfoques estrat\u00e9gicos que le permitir\u00e1n comprender mejor la din\u00e1mica del juego y hacer apuestas conscientes."
+      },
+      {
+        "key": "liveGamePageTextStatsH2",
+        "value": "Estad\u00edsticas de {gameName}"
+      },
+      {
+        "key": "liveGamePageTextStatsDescription",
+        "value": "Un amplio conjunto de datos que permite analizar los resultados pasados y predecir posibles resultados. Esta secci\u00f3n proporciona a los jugadores informaci\u00f3n valiosa sobre la frecuencia de los diferentes pagos, lo que ayuda a construir sus estrategias de manera m\u00e1s fundamentada."
+      },
+      {
+        "key": "liveGamePageTextTelegramH2",
+        "value": "Bot de Telegram {gameName}"
+      },
+      {
+        "key": "liveGamePageTextTelegramDescription",
+        "value": "Esta es una herramienta innovadora que le ayudar\u00e1 a mantenerse al tanto de todos los eventos en el juego directamente en su dispositivo m\u00f3vil. Reciba notificaciones instant\u00e1neas sobre el inicio de nuevos juegos, cambios en las reglas y otras actualizaciones importantes. Gracias a este bot, siempre estar\u00e1 informado y podr\u00e1 actuar a tiempo para aumentar sus posibilidades de ganar en el emocionante juego {gameName}."
+      },
+      {
+        "key": "liveGameTitleFullWaiting",
+        "value": "Detalles"
+      },
+      {
+        "key": "telegramBotLiveGameText",
+        "value": "Configura el bot y recibe notificaciones sobre eventos raros en el juego <span>{gameName}</span> de <span>{providerName}</span>"
+      },
+      {
+        "key": "liveGamePageTextTitle",
+        "value": "Sobre el juego {gameName}"
+      },
+      {
+        "key": "liveGamePageTextLinkTitle",
+        "value": "Enlaces \u00fatiles"
+      },
+      {
+        "key": "liveGamePageTextLinkTg",
+        "value": "Bot de Telegram que sigue {gameName} de {providerName}"
+      },
+      {
+        "key": "liveGamePageTextTrackingTitle",
+        "value": "{gameName} seguimiento"
+      },
+      {
+        "key": "liveGamePageTextStatsTitle",
+        "value": "{gameName} estad\u00edsticas en vivo"
+      },
+      {
+        "key": "liveGamePageTextTrackingH2",
+        "value": "Trekking {gameName}"
+      },
+      {
+        "key": "liveGamePageTextTrackingDescription",
+        "value": "Sigue en vivo cada ronda y pronostica los resultados utilizando estrategias y an\u00e1lisis."
+      },
+      {
+        "key": "liveGamePageTextSignalH2",
+        "value": "Se\u00f1ales de {gameName}"
+      },
+      {
+        "key": "liveGamePageTextSignalDescription",
+        "value": "Una secci\u00f3n clave para todos los jugadores que buscan utilizar sus oportunidades de victoria de la manera m\u00e1s efectiva. Aqu\u00ed encontrar\u00e1 datos anal\u00edticos detallados y enfoques estrat\u00e9gicos que le permitir\u00e1n comprender mejor la din\u00e1mica del juego y hacer apuestas conscientes."
+      },
+      {
+        "key": "liveGamePageTextStatsH2",
+        "value": "Estad\u00edsticas de {gameName}"
+      },
+      {
+        "key": "liveGamePageTextStatsDescription",
+        "value": "Un amplio conjunto de datos que permite analizar los resultados pasados y predecir posibles resultados. Esta secci\u00f3n proporciona a los jugadores informaci\u00f3n valiosa sobre la frecuencia de los diferentes pagos, lo que ayuda a construir sus estrategias de manera m\u00e1s fundamentada."
+      },
+      {
+        "key": "liveGamePageTextTelegramH2",
+        "value": "Bot de Telegram {gameName}"
+      },
+      {
+        "key": "liveGamePageTextTelegramDescription",
+        "value": "Esta es una herramienta innovadora que le ayudar\u00e1 a mantenerse al tanto de todos los eventos en el juego directamente en su dispositivo m\u00f3vil. Reciba notificaciones instant\u00e1neas sobre el inicio de nuevos juegos, cambios en las reglas y otras actualizaciones importantes. Gracias a este bot, siempre estar\u00e1 informado y podr\u00e1 actuar a tiempo para aumentar sus posibilidades de ganar en el emocionante juego {gameName}."
+      },
+      {
+        "key": "liveGameTitleFullWaiting",
+        "value": "Detalles"
+      },
+      {
+        "key": "liveGamePageTitle",
+        "value": "Estad\u00edsticas en vivo, Resultados, Se\u00f1ales, Rastreador, Historial de sorteos y an\u00e1lisis para <span>{gameName}</span> <span>de {providerName}</span>"
+      },
+      {
+        "key": "liveGameSectorTitleRegularSectorTitle",
+        "value": "Sectores comunes"
+      },
+      {
+        "key": "liveGameSectorTitleRegularSectorTitleSub",
+        "value": "Estad\u00edsticas de los sectores normales en los \u00faltimos <span>{roundCount}</span> rondas"
+      },
+      {
+        "key": "liveGameSectorTitleBonusSectorTitle",
+        "value": "Los sectores de bonificaci\u00f3n"
+      },
+      {
+        "key": "liveGameSectorTitleBonusSectorTitleSub",
+        "value": "Estad\u00edsticas de juegos de bonificaci\u00f3n en los \u00faltimos <span>{roundCount}</span> rondas"
+      },
+      {
+        "key": "liveGameSectorTitleSectorTitle",
+        "value": "Estad\u00edsticas de los sectores."
+      },
+      {
+        "key": "liveGameSectorTitleSectorTitleSub",
+        "value": "Hace cu\u00e1nto tiempo no han salido los sectores, as\u00ed como con qu\u00e9 frecuencia salieron en los \u00faltimos <span>{roundCount}</span> rondas"
+      },
+      {
+        "key": "liveGameSectorTitleSectorSideBetTitle",
+        "value": "Apuestas adicionales"
+      },
+      {
+        "key": "liveGameSectorTitleSectorSideBetTitleSub",
+        "value": "Cu\u00e1nto tiempo ha pasado desde que no se han realizado apuestas adicionales, as\u00ed como la frecuencia con la que han salido en los \u00faltimos <span>{roundCount}</span> rondas"
+      },
+      {
+        "key": "liveGame-sector-expectancy",
+        "value": "Esperando evento"
+      },
+      {
+        "key": "liveGame-sector-percent",
+        "value": "Porcentaje"
+      },
+      {
+        "key": "liveGame-text-round",
+        "value": "N\u00famero de rondas"
+      },
+      {
+        "key": "liveGame-text-round-short",
+        "value": "{countValue} rondas"
+      },
+      {
+        "key": "liveGameUniversalBigMulti",
+        "value": "Los \u00faltimos <span>{roundCount}</span> rondas de bonificaci\u00f3n, grandes multiplicadores"
+      },
+      {
+        "key": "liveGameUniversalSmallMulti",
+        "value": "Los \u00faltimos <span>{roundCount}</span> rondas de bonificaci\u00f3n, el menor de los multiplicadores"
+      },
+      {
+        "key": "liveGameUniversalBigMultiLabel",
+        "value": "Gran multiplicador"
+      },
+      {
+        "key": "liveGameUniversalSmallMultiLabel",
+        "value": "Peque\u00f1o multiplicador"
+      },
+      {
+        "key": "liveGameResultTitle",
+        "value": "La historia de los rondas"
+      },
+      {
+        "key": "liveGameResultTitleSub",
+        "value": "\u00daltimas {number} rondas"
+      },
+      {
+        "key": "liveGameResultTitleSubSpins",
+        "value": "\u00daltimas {number} vueltas"
+      },
+      {
+        "key": "crazy-time-anyBonus",
+        "value": "Cualquier bonificaci\u00f3n"
+      },
+      {
+        "key": "crazy-time-CoinFlip",
+        "value": "Coin Flip"
+      },
+      {
+        "key": "crazy-time-Pachinko",
+        "value": "Pachinko"
+      },
+      {
+        "key": "crazy-time-CashHunt",
+        "value": "Cash Hunt"
+      },
+      {
+        "key": "crazy-time-CrazyBonus",
+        "value": "Crazy Bonus"
+      },
+      {
+        "key": "crazy-time-all",
+        "value": "Cualquier Crazy Time"
+      }
+    ]
+  },
+  "storeCountry": {
+    "ipAddress": null,
+    "countryCode": null,
+    "countryCodeLoad": false,
+    "countryUsRegion": null,
+    "advLines": []
+  },
+  "storeUser": {
+    "user": null,
+    "userAuthNow": false,
+    "userAuthServerNow": false,
+    "userSubscription": {
+      "type": 0,
+      "timeFinish": 0
+    },
+    "showAuthModal": false
+  },
+  "storeUserData": {
+    "userSubscription": {
+      "type": 0,
+      "timeFinish": 0
+    }
+  },
+  "storeTelegram": {
+    "botTodayMessageSend": 0,
+    "botTodayBlocked": false,
+    "botTgPaused": false,
+    "botLang": "en",
+    "botRules": [],
+    "botCollection": [],
+    "telegramFormShowSpinner": false,
+    "telegramRemoveShowSpinner": false,
+    "collectionDialogShow": false,
+    "rulesDialogShow": false
+  },
+  "storeCommon": {
+    "handshakeShowModal": false
+  },
+  "useStoreLiveGameCrazyTime": {
+    "liveGameCrazyTimeArray": [
+      {
+        "type": "crazyTime",
+        "typeSortGame": "live-show",
+        "name": "Crazy Time",
+        "provider": "evolution",
+        "lastActive": 0,
+        "tablePlayers": 0,
+        "key": "3-CrazyTime0000001",
+        "path": "crazy-time",
+        "dataShort": null,
+        "dataFull": null,
+        "dataLive": {
+          "slotResult": null,
+          "slotMultiplier": null,
+          "spinResult": null
+        }
+      },
+      {
+        "type": "crazyTime",
+        "typeSortGame": "live-show",
+        "name": "Crazy Time A",
+        "provider": "evolution",
+        "lastActive": 0,
+        "tablePlayers": 0,
+        "key": "3-CrazyTime0000002",
+        "path": "crazy-time-a",
+        "dataShort": null,
+        "dataFull": null,
+        "dataLive": {
+          "slotResult": null,
+          "slotMultiplier": null,
+          "spinResult": null
+        }
+      }
+    ]
+  },
+  "storeTime": {
+    "timeNow": 1776969118
+  },
+  "storeLiveGameCommon": {
+    "liveGameBlockHoverActive": true
+  },
+  "storeAdv": {
+    "countryCode": null,
+    "modalTimeout": 0,
+    "advFromBlackjack": false
+  }
+}

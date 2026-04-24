@@ -1,0 +1,73 @@
+"""
+Script principal de entrenamiento (PPO)
+
+Permite simular rondas para pre-entrenar al agente o hacer fine-tuning
+con el buffer de experiencias reales.
+"""
+
+import argparse
+from pathlib import Path
+import os
+import time
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Entrenar Agente Crazy Time RL")
+    parser.add_argument("--fase", type=str, choices=["simulacion", "real"], default="simulacion")
+    parser.add_argument("--steps", type=int, default=10000)
+    parser.add_argument("--perfil", type=str, default="moderado")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--modelo", type=str, default=None, help="Cargar modelo existente")
+    parser.add_argument("--output", type=str, default="models/crazytime_ppo_v1.zip")
+    return parser.parse_args()
+
+def train():
+    try:
+        from stable_baselines3 import PPO
+    except ImportError:
+        print("❌ Error: stable-baselines3 no está instalado.")
+        print("Ejecuta: pip install stable-baselines3 gymnasium")
+        return
+
+    from src.env.crazytime_env import CrazyTimeEnv
+    from src.agent.ppo_agent import CrazyTimeAgent
+    
+    args = parse_args()
+    
+    print(f"🚀 Iniciando entrenamiento - Fase: {args.fase}")
+    print(f"▶ Pasos: {args.steps} | Perfil: {args.perfil} | Seed: {args.seed}")
+    
+    # 1. Configurar entorno
+    def make_env():
+        # Para simulación, usamos CrazyTimeEnv
+        return CrazyTimeEnv(bankroll_inicial=100_000, perfil=args.perfil)
+        
+    # 2. Inicializar Agente
+    agente = CrazyTimeAgent(args.modelo)
+    
+    if not agente.exists():
+        print("✨ Creando nuevo modelo PPO desde cero...")
+        agente.crear_nuevo_modelo(make_env)
+    else:
+        print(f"📦 Modelo {args.modelo} cargado correctamente.")
+        # Re-asociar entorno para fine-tuning
+        from stable_baselines3.common.env_util import make_vec_env
+        vec_env = make_vec_env(make_env, n_envs=4)
+        agente.model.set_env(vec_env)
+        
+    # 3. Entrenar
+    t_start = time.time()
+    try:
+        agente.entrenar(total_timesteps=args.steps)
+    except KeyboardInterrupt:
+        print("\n⚠️ Entrenamiento interrumpido por el usuario.")
+        
+    t_end = time.time()
+    print(f"⏱️ Tiempo de entrenamiento: {t_end - t_start:.2f} segundos.")
+    
+    # 4. Guardar
+    out_path = Path(args.output)
+    agente.guardar(out_path)
+    print(f"💾 Modelo guardado en: {out_path}")
+
+if __name__ == "__main__":
+    train()

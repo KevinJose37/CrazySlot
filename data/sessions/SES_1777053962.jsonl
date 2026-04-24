@@ -1,0 +1,2 @@
+{"tipo": "inicio_sesion", "ts": "2026-04-24T18:06:02.674438+00:00", "sesion_id": "SES_1777053962", "bankroll_inicial": 200000.0, "perfil": "agresivo"}
+{"tipo": "fin_sesion", "ts": "2026-04-24T18:06:41.065793+00:00", "bankroll_final": 200000.0, "rondas": 0, "pnl": 0.0, "roi_pct": 0.0}

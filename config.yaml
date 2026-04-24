@@ -1,0 +1,35 @@
+bankroll:
+  inicial: 200000
+  moneda: "COP"
+
+perfil_riesgo: "conservador"   # ultra_conservador | conservador | moderado | agresivo
+
+entrenamiento:
+  ventana_frecuencia: 50
+  ventana_larga: 100
+  ventana_corta: 10
+  umbral_gap_anomalo: 2.5
+  umbral_sesgo_moderado: 0.08
+  umbral_sesgo_fuerte: 0.12
+  auto_retrain_cada_n_rondas: 500
+
+rutas:
+  modelo: "models/crazytime_ppo_v1.zip"
+  buffer: "data/experience_buffer.jsonl"
+  historial: "data/historial_caidas.jsonl"
+  logs: "logs/"
+  sesiones: "data/sessions/"
+
+auto_mejora:
+  activo: true
+  cada_n_rondas: 500
+  umbral_mejora: 0.05
+  metrica_comparacion: "sharpe_ratio"
+
+# ─── Mundo Fantasma (Apuestas "En Mente") ───────────────────────────────────
+# Bankroll independiente que la IA gestiona autónomamente.
+# No afecta el bankroll real del usuario.
+# Montos válidos: 500 / 1000 / 2000 / 5000 / 10000 COP
+bankroll_fantasma:
+  inicial: 50000          # COP — también configurable con --bankroll-fantasma en CLI
+  kelly_multiplier: 0.25  # Quarter Kelly (conservador dentro del mundo fantasma)

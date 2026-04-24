@@ -1,0 +1,2 @@
+{"tipo": "inicio_sesion", "ts": "2026-04-24T16:07:18.614200+00:00", "sesion_id": "SES_1777046838", "bankroll_inicial": 200000.0, "perfil": "conservador"}
+{"tipo": "fin_sesion", "ts": "2026-04-24T16:22:22.110078+00:00", "bankroll_final": 200000.0, "rondas": 60, "pnl": 0.0, "roi_pct": 0.0}
