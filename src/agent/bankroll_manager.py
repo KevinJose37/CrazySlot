@@ -16,7 +16,10 @@ También implementa el sistema de Apuestas Fantasma:
 
 from __future__ import annotations
 
-from typing import Dict, Any, List
+import math
+from typing import Dict, Any, List, Optional
+import numpy as np
+
 from src.constants import PERFILES, PROB_TEORICA, SIMBOLOS
 
 # ─── Apuestas Fantasma — Montos Discretos Permitidos (COP) ───────────────────
@@ -213,36 +216,29 @@ def calcular_apuestas(
 def calcular_apuestas_fantasma(
     señales: Dict[str, Any],
     bankroll_fantasma: float,
-    kelly_multiplier: float = 0.25,   # mantenido por compatibilidad, no usado en lógica principal
+    accion_rl: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
-    """Calcula las apuestas del mundo fantasma usando el modelo estadístico/empírico.
+    """Calcula las apuestas del mundo fantasma usando el modelo PPO (o heurísticas).
 
     El fantasma SIEMPRE apuesta — no hay umbral mínimo de confianza.
-    El monto discreto por símbolo lo determina su SCORE del bias detector:
-
-        Score >= 0.55  →  $10,000
-        Score >= 0.40  →  $5,000
-        Score >= 0.25  →  $2,000
-        Score >= 0.15  →  $1,000
-        Score >  0.0   →  $500
-        Score == 0.0   →  No apuesta
-
-    Si el bankroll fantasma no alcanza el monto ideal, se baja al siguiente
-    monto válido. El top-1 símbolo SIEMPRE recibe al menos $500 mientras
-    haya fondos (garantía de que siempre hay alguna apuesta).
+    
+    Si se proporciona `accion_rl` (predicción del modelo PPO de RL):
+      - Se ordenan los símbolos según la intensidad de la fracción que el modelo
+        decidió apostar.
+      - Se mapea esa fracción a los montos discretos.
+      - Se garantiza que el símbolo top (el que la IA prefiere) siempre
+        reciba al menos $500, incluso si la red neuronal devuelve acciones bajas.
+        
+    Si NO se proporciona `accion_rl`:
+      - Se usa el score heurístico del `bias_detector`.
 
     Args:
         señales:           Dict devuelto por `bias_detector.analizar_estado()`.
         bankroll_fantasma: Bankroll actual del mundo fantasma.
-        kelly_multiplier:  No usado en la lógica principal (reservado).
+        accion_rl:         Vector numpy con las fracciones predecidas por PPO.
 
     Returns:
-        {
-            "apuestas_fiat":  {"crazy_time": 2000, "coin_flip": 1000, ...},
-            "total_fiat":     3000,
-            "simbolos":       ["crazy_time", "coin_flip", ...],
-            "sin_fondos":     False,
-        }
+        Dict con apuestas_fiat, total_fiat, simbolos, sin_fondos.
     """
     resultado = {
         "apuestas_fiat":  {},
@@ -255,37 +251,43 @@ def calcular_apuestas_fantasma(
         resultado["sin_fondos"] = True
         return resultado
 
-    # Ordenar todos los símbolos por score descendente
+    # Determinar las intensidades por símbolo (RL vs Heurística)
+    simbolo_intensidad = {}
+    if accion_rl is not None and np.sum(accion_rl) > 0:
+        for i, sym in enumerate(SIMBOLOS):
+            # La acción RL está entre 0 y 1
+            simbolo_intensidad[sym] = float(accion_rl[i])
+    else:
+        for sym in SIMBOLOS:
+            simbolo_intensidad[sym] = señales["señales"][sym]["score"]
+
+    # Ordenar símbolos por intensidad descendente
     simbolos_ordenados = sorted(
         SIMBOLOS,
-        key=lambda s: señales["señales"][s]["score"],
+        key=lambda s: simbolo_intensidad[s],
         reverse=True
     )
 
-    # Tabla de umbrales score → monto discreto ideal
-    UMBRALES_SCORE = [
-        (0.55, 10000),
-        (0.40,  5000),
-        (0.25,  2000),
-        (0.15,  1000),
-        (0.01,   500),   # cualquier score > 0 recibe el mínimo
-    ]
-
-    def score_a_monto_ideal(score: float) -> int:
-        """Mapea un score a su monto discreto ideal."""
-        for umbral, monto in UMBRALES_SCORE:
-            if score >= umbral:
-                return monto
-        return 0  # score == 0 exacto → no apostar
+    # Tabla de umbrales: Intensidad -> monto discreto ideal
+    # (Para RL las acciones suelen estar capadas al max_bet_pct que es muy bajo,
+    # así que normalizamos la intensidad con respecto a la acción máxima de esta ronda)
+    max_intensidad = max(simbolo_intensidad.values()) if max(simbolo_intensidad.values()) > 0 else 1.0
+    
+    def intensidad_a_monto(intensidad: float) -> int:
+        norm_int = intensidad / max_intensidad
+        if norm_int >= 0.8: return 10000
+        if norm_int >= 0.5: return 5000
+        if norm_int >= 0.3: return 2000
+        if norm_int >= 0.1: return 1000
+        if norm_int > 0.0:  return 500
+        return 0
 
     bankroll_restante = bankroll_fantasma
     es_top1 = True  # Bandera para forzar apuesta mínima al símbolo #1
 
     for simbolo in simbolos_ordenados:
-        info = señales["señales"][simbolo]
-        score = info["score"]
-
-        monto_ideal = score_a_monto_ideal(score)
+        intensidad = simbolo_intensidad[simbolo]
+        monto_ideal = intensidad_a_monto(intensidad)
 
         # El top-1 símbolo siempre recibe algo (al menos $500) si hay fondos
         if es_top1 and monto_ideal == 0:
@@ -293,7 +295,7 @@ def calcular_apuestas_fantasma(
         es_top1 = False
 
         if monto_ideal == 0:
-            continue  # Score exactamente 0 en símbolo no-top → saltar
+            continue  # Intensidad 0 en símbolo no-top → saltar
 
         # Si no alcanza el ideal, bajar al monto más alto posible
         monto_final = snap_to_discrete(min(monto_ideal, bankroll_restante))

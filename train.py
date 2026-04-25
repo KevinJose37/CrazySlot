@@ -39,7 +39,18 @@ def train():
     # 1. Configurar entorno
     def make_env():
         # Para simulación, usamos CrazyTimeEnv
-        return CrazyTimeEnv(bankroll_inicial=100_000, perfil=args.perfil)
+        # Para fine-tuning real, pasamos historical_data
+        if args.fase == "real":
+            from src.data.ingester import get_resultados
+            from pathlib import Path
+            try:
+                historial_real = get_resultados(Path("data/historial_caidas.jsonl"))
+            except Exception as e:
+                print(f"⚠️ Error cargando historial: {e}. Usando simulación.")
+                historial_real = None
+            return CrazyTimeEnv(bankroll_inicial=100_000, perfil=args.perfil, historical_data=historial_real)
+        else:
+            return CrazyTimeEnv(bankroll_inicial=100_000, perfil=args.perfil)
         
     # 2. Inicializar Agente
     agente = CrazyTimeAgent(args.modelo)

@@ -26,6 +26,7 @@ from src.agent.bankroll_manager import (
     calcular_apuestas_fantasma,
     resolver_ganancia_fantasma,
 )
+from src.agent.ppo_agent import CrazyTimeAgent
 from src.data.collector import guardar_experiencia, iniciar_sesion, cerrar_sesion, calcular_reward
 from src.ui.advisor_cli import (
     clear_screen, render_header, render_recomendacion,
@@ -60,6 +61,13 @@ def run_advisor(
     pnl_fantasma = 0.0
     phantom_wins = 0     # rondas donde la IA acertó AL MENOS UN símbolo en mente
     phantom_losses = 0   # rondas donde la IA falló todos los símbolos en mente
+    
+    # ─── Inicializar Agente RL ───────────────────────────────────────────
+    agente_rl = CrazyTimeAgent("models/crazytime_ppo_v1.zip")
+    if agente_rl.exists():
+        console.print("[green]🧠 Cerebro PPO cargado para el mundo fantasma.[/green]")
+    else:
+        console.print("[yellow]⚠️ Modelo PPO no encontrado. Fantasma usará heurística.[/yellow]")
     
     console.print(f"[green]✅ Sesión {sesion_id} iniciada.[/green]")
     console.print(f"[dim]Bankroll Fantasma inicial: ${bankroll_fantasma_inicial:,.0f} COP[/dim]")
@@ -102,10 +110,16 @@ def run_advisor(
                 perfil_nombre=perfil
             )
 
-            # 4b. Decidir apuestas FANTASMA (siempre, sin filtro de confianza)
+            # 4b. Obtener predicción del agente RL para el Fantasma
+            from src.data.preprocessor import state_to_numpy
+            estado_numpy = state_to_numpy(estado)
+            accion_rl = agente_rl.predecir(estado_numpy) if agente_rl.exists() else None
+
+            # 4c. Decidir apuestas FANTASMA (siempre, impulsado por RL si existe)
             apuestas_fantasma = calcular_apuestas_fantasma(
                 señales=señales,
                 bankroll_fantasma=bankroll_fantasma,
+                accion_rl=accion_rl,
             )
 
             # 5. Mostrar a usuario (con sección fantasma)

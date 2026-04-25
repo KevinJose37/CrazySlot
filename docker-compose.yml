@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  crazytime-advisor:
+    build: .
+    container_name: crazytime-scraper
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    environment:
+      - PYTHONUNBUFFERED=1
+      # Puedes sobrescribir el comando por defecto aquí si quieres cambiar el perfil o los montos
+      # command: ["python", "advisor.py", "--auto", "--perfil", "arriesgado", "--bankroll", "200000", "--bankroll-fantasma", "50000"]

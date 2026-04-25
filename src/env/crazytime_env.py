@@ -35,7 +35,7 @@ class CrazyTimeEnv(gym.Env if gym else object):
     """
     metadata = {"render_modes": ["human"]}
 
-    def __init__(self, bankroll_inicial: float = 100_000.0, perfil: str = "moderado"):
+    def __init__(self, bankroll_inicial: float = 100_000.0, perfil: str = "moderado", historical_data: Optional[list[str]] = None):
         super().__init__()
         
         if spaces is None:
@@ -55,6 +55,10 @@ class CrazyTimeEnv(gym.Env if gym else object):
         self.perfil_config = PERFILES.get(perfil, PERFILES["moderado"])
         self.bankroll_inicial = bankroll_inicial
         
+        # Datos históricos para offline replay
+        self.offline_data = historical_data if historical_data else []
+        self.offline_index = 0
+        
         self.historial: list[str] = []
         self.bankroll = self.bankroll_inicial
         self.session_pnl = 0.0
@@ -71,13 +75,26 @@ class CrazyTimeEnv(gym.Env if gym else object):
         self.bankroll = self.bankroll_inicial
         self.session_pnl = 0.0
         self.rondas_jugadas = 0
+        self.offline_index = 0
         
-        # Iniciar historial con giros aleatorios puros
-        self.historial = random.choices(
-            list(PROB_TEORICA.keys()), 
-            weights=list(PROB_TEORICA.values()), 
-            k=200
-        )
+        if self.offline_data:
+            # En modo offline, tomamos un trozo inicial aleatorio de los datos
+            # O simplemente empezamos desde el inicio (o un punto aleatorio)
+            # Para evitar sobreajustar a la misma secuencia siempre, elegimos un start
+            max_start = max(0, len(self.offline_data) - 50)
+            self.offline_index = random.randint(0, max_start)
+            # Pre-llenamos el historial con contexto
+            start_context = max(0, self.offline_index - 100)
+            self.historial = self.offline_data[start_context:self.offline_index].copy()
+            if not self.historial:
+                self.historial = random.choices(list(PROB_TEORICA.keys()), weights=list(PROB_TEORICA.values()), k=100)
+        else:
+            # Iniciar historial con giros aleatorios puros
+            self.historial = random.choices(
+                list(PROB_TEORICA.keys()), 
+                weights=list(PROB_TEORICA.values()), 
+                k=200
+            )
         
         return self._get_obs(), {}
 
@@ -92,7 +109,14 @@ class CrazyTimeEnv(gym.Env if gym else object):
         return state_to_numpy(self.estado_dict)
 
     def _simular_giro(self) -> str:
-        """Retorna el símbolo ganador basado en probabilidades reales."""
+        """Retorna el símbolo ganador basado en probabilidades reales o datos históricos."""
+        if self.offline_data:
+            if self.offline_index < len(self.offline_data):
+                res = self.offline_data[self.offline_index]
+                self.offline_index += 1
+                return res
+            # Si nos quedamos sin datos en medio de un episodio, fallback a aleatorio
+        
         return random.choices(
             list(PROB_TEORICA.keys()), 
             weights=list(PROB_TEORICA.values()), 
@@ -181,11 +205,11 @@ class CrazyTimeEnv(gym.Env if gym else object):
         
         if bankroll_ratio <= (1.0 - self.perfil_config["stop_loss"]) or self.bankroll <= 0:
             terminated = True
-            reward -= 1.0 # Fuerte penalización por quebrar
+            reward -= 100.0 # Castigo masivo por quebrar (Reward Myopia Fix)
             
         elif bankroll_ratio >= (1.0 + self.perfil_config["take_profit"]):
             terminated = True
-            reward += 1.0 # Fuerte premio por llegar al take profit
+            reward += 5.0 # Fuerte premio por llegar al take profit
             
         elif self.rondas_jugadas >= 500: # Episodio largo
             truncated = True

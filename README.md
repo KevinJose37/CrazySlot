@@ -419,6 +419,30 @@ python advisor.py --comparar-perfiles conservador,moderado
 
 ---
 
+## Despliegue 24/7 (VPS con Docker)
+
+El proyecto incluye configuración Docker lista para usar en un servidor VPS, lo que te permite dejar al bot recolectando datos (`historial_caidas.jsonl`) ininterrumpidamente.
+
+1. **Requisitos**: Docker y Docker Compose instalados en tu VPS.
+2. **Ejecución**:
+   ```bash
+   docker-compose up -d --build
+   ```
+   El bot se ejecutará en segundo plano (modo fantasma) y se reiniciará automáticamente si el VPS se apaga.
+3. **Persistencia**: Los directorios `./data` y `./models` están mapeados como volúmenes. Nunca perderás tus datos recopilados aunque actualices o borres el contenedor.
+
+---
+
+## Detalles de la Función de Recompensa (RL)
+
+El agente (PPO) es evaluado constantemente bajo reglas estrictas de Risk Management (Gestión de Riesgo). En versiones recientes, la función de recompensa (`crazytime_env.py`) aplica castigos severos para erradicar la "Miopía de Recompensa":
+
+- **Quebrar Bankroll / Tocar Stop Loss**: **-100.0 puntos**. Es la peor acción posible. El agente debe evitar a toda costa realizar apuestas agresivas que pongan en peligro el capital total, incluso si el pago esperado es inmenso.
+- **Tocar Take Profit**: **+5.0 puntos**. Incentiva a llegar al objetivo del perfil y asegurar las ganancias.
+- **Regla del Fantasma Constante**: Independientemente de las fracciones que el PPO intente apostar, el mundo Fantasma (Paper Trading) tiene la restricción ineludible de apostar SIEMPRE al menos $500 COP al símbolo con mayor confianza, lo que le permite acumular wins/losses y medir si el "mercado" está predecible o volátil.
+
+---
+
 ## Contribuir / extender el proyecto
 
 Áreas donde el proyecto puede crecer:
