@@ -55,10 +55,10 @@ def obtener_ultimo_resultado() -> Optional[Tuple[str, Optional[float], str]]:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
             
-            page.goto(URL, wait_until="domcontentloaded", timeout=30000)
+            page.goto(URL, wait_until="domcontentloaded", timeout=15000)
             
             # Esperar a que carguen los sectores dinámicos
-            page.wait_for_selector(".crazy-time-sector", timeout=15000)
+            page.wait_for_selector(".crazy-time-sector", timeout=8000)
             
             sectores = page.query_selector_all(".crazy-time-sector")
             if not sectores:

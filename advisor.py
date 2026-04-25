@@ -27,7 +27,7 @@ from src.agent.bankroll_manager import (
     resolver_ganancia_fantasma,
 )
 from src.agent.ppo_agent import CrazyTimeAgent
-from src.data.collector import guardar_experiencia, iniciar_sesion, cerrar_sesion, calcular_reward
+from src.data.collector import guardar_experiencia, iniciar_sesion, cerrar_sesion, calcular_reward, registrar_ronda_sesion
 from src.ui.advisor_cli import (
     clear_screen, render_header, render_recomendacion,
     input_resultado_ronda, input_multiplicador, console
@@ -41,6 +41,7 @@ def run_advisor(
     ventanas: dict,
     auto_mode: bool = False,
     bankroll_fantasma_inicial: float = 50000.0,
+    stop_after: int = 0,
 ):
     if perfil not in PERFILES:
         console.print(f"[red]❌ Perfil '{perfil}' no existe.[/red]")
@@ -52,6 +53,10 @@ def run_advisor(
     bankroll = bankroll_inicial
     rondas = 0
     pnl = 0.0
+    max_pnl = 0.0
+    ronda_max_pnl = 0
+    min_pnl = 0.0
+    ronda_min_pnl = 0
     phantom_stats = {"aciertos": 0, "fallos": 0, "racha_aciertos": 0}
     rondas_reales_hechas = 0
     rondas_skip_hechas = 0
@@ -59,6 +64,10 @@ def run_advisor(
     # ─── Estado del Mundo Fantasma ───────────────────────────────────────
     bankroll_fantasma = bankroll_fantasma_inicial
     pnl_fantasma = 0.0
+    max_pnl_fantasma = 0.0
+    ronda_max_pnl_fantasma = 0
+    min_pnl_fantasma = 0.0
+    ronda_min_pnl_fantasma = 0
     phantom_wins = 0     # rondas donde la IA acertó AL MENOS UN símbolo en mente
     phantom_losses = 0   # rondas donde la IA falló todos los símbolos en mente
     
@@ -71,17 +80,30 @@ def run_advisor(
     
     console.print(f"[green]✅ Sesión {sesion_id} iniciada.[/green]")
     console.print(f"[dim]Bankroll Fantasma inicial: ${bankroll_fantasma_inicial:,.0f} COP[/dim]")
-    console.print("Presiona ENTER para comenzar...")
-    input()
+    
+    if not auto_mode:
+        console.print("Presiona ENTER para comenzar...")
+        input()
+    else:
+        console.print("[dim]Iniciando en modo automático...[/dim]")
+        time.sleep(2)
 
     try:
         ultimo_raw_id = None
         while True:
+            if stop_after > 0 and rondas >= stop_after:
+                console.print(f"\n[bold yellow]🛑 Límite de {stop_after} rondas alcanzado. Deteniendo para guardar sesión...[/bold yellow]")
+                break
+                
             clear_screen()
             render_header(
                 sesion_id, bankroll, pnl, rondas, phantom_stats,
                 bankroll_fantasma=bankroll_fantasma,
                 pnl_fantasma=pnl_fantasma,
+                max_pnl=max_pnl,
+                min_pnl=min_pnl,
+                max_pnl_f=max_pnl_fantasma,
+                min_pnl_f=min_pnl_fantasma,
             )
             
             # 1. Preparar datos
@@ -150,7 +172,7 @@ def run_advisor(
                                 console.print(f"\n[bold green]¡Nuevo resultado detectado! -> {resultado_ronda}{mult_text}[/bold green]")
                                 time.sleep(1.5) # Pausa para que el usuario pueda leerlo
                                 break
-                        time.sleep(30)
+                        time.sleep(15)
             else:
                 resultado_ronda = input_resultado_ronda()
                 if not resultado_ronda:
@@ -210,6 +232,12 @@ def run_advisor(
                 
             pnl = bankroll - bankroll_inicial
             rondas += 1
+            if pnl > max_pnl:
+                max_pnl = pnl
+                ronda_max_pnl = rondas
+            if pnl < min_pnl:
+                min_pnl = pnl
+                ronda_min_pnl = rondas
             
             # 9. Guardar experiencia para PPO
             reward = calcular_reward(
@@ -233,6 +261,7 @@ def run_advisor(
             )
             
             # 8b. Actualizar bankroll FANTASMA
+            ganancia_f = 0.0
             if apuestas_fantasma and apuestas_fantasma.get("total_fiat", 0) > 0:
                 ganancia_f = resolver_ganancia_fantasma(
                     resultado_ronda=resultado_ronda,
@@ -242,12 +271,30 @@ def run_advisor(
                 bankroll_fantasma += ganancia_f
                 bankroll_fantasma = max(bankroll_fantasma, 0.0)  # No puede ser negativo
                 pnl_fantasma = bankroll_fantasma - bankroll_fantasma_inicial
+                if pnl_fantasma > max_pnl_fantasma:
+                    max_pnl_fantasma = pnl_fantasma
+                    ronda_max_pnl_fantasma = rondas
+                if pnl_fantasma < min_pnl_fantasma:
+                    min_pnl_fantasma = pnl_fantasma
+                    ronda_min_pnl_fantasma = rondas
 
                 # Feedback visual del resultado fantasma
                 if ganancia_f > 0:
                     console.print(f"[bold magenta]👻 Mundo Fantasma: +${ganancia_f:,.0f} ✅[/bold magenta]")
                 else:
                     console.print(f"[dim]👻 Mundo Fantasma: ${ganancia_f:,.0f} ❌[/dim]")
+
+            # Log de la ronda individual en la sesión
+            registrar_ronda_sesion(
+                log_path=log_sesion,
+                ronda=rondas,
+                resultado=resultado_ronda,
+                multiplicador=multiplicador,
+                pnl_real_ronda=bankroll - bankroll_antes,
+                pnl_real_acumulado=pnl,
+                pnl_fantasma_ronda=ganancia_f,
+                pnl_fantasma_acumulado=pnl_fantasma,
+            )
 
             # Pausa breve antes de limpiar
             console.print("[dim]Datos registrados. Preparando siguiente ronda...[/dim]")
@@ -257,7 +304,11 @@ def run_advisor(
         pass
     finally:
         # Cierre de sesión seguro
-        cerrar_sesion(log_sesion, bankroll, rondas, pnl)
+        cerrar_sesion(
+            log_sesion, bankroll, rondas, pnl,
+            max_pnl, ronda_max_pnl, min_pnl, ronda_min_pnl,
+            max_pnl_fantasma, ronda_max_pnl_fantasma, min_pnl_fantasma, ronda_min_pnl_fantasma
+        )
         console.print(f"\n[bold green]✅ Sesión finalizada.[/bold green] Log guardado en {log_sesion}")
         console.print(f"Bankroll final: ${bankroll:,.0f} (PnL: {pnl:+,.0f})")
         
@@ -266,12 +317,20 @@ def run_advisor(
         console.print(f" • Rondas totales jugadas: {rondas}")
         console.print(f" • Apuestas reales realizadas: {rondas_reales_hechas}")
         console.print(f" • Rondas sin apuesta real (skip): {rondas_skip_hechas}")
+        if max_pnl > 0:
+            console.print(f" • Pico máximo Real:          +${max_pnl:,.0f} (en ronda {ronda_max_pnl})")
+        if min_pnl < 0:
+            console.print(f" • Pico mínimo Real (Drawdown): -${abs(min_pnl):,.0f} (en ronda {ronda_min_pnl})")
         console.print("")
         console.print("[bold]👻 Mundo Fantasma:[/bold]")
         console.print(f" • Bankroll inicial fantasma: ${bankroll_fantasma_inicial:,.0f}")
         console.print(f" • Bankroll final fantasma:   ${bankroll_fantasma:,.0f}")
         pnl_f_str = f"+${pnl_fantasma:,.0f}" if pnl_fantasma >= 0 else f"-${abs(pnl_fantasma):,.0f}"
         console.print(f" • PnL Fantasma:              {pnl_f_str}")
+        if max_pnl_fantasma > 0:
+            console.print(f" • Pico máximo Fantasma:      +${max_pnl_fantasma:,.0f} (en ronda {ronda_max_pnl_fantasma})")
+        if min_pnl_fantasma < 0:
+            console.print(f" • Pico mínimo Fantasma:      -${abs(min_pnl_fantasma):,.0f} (en ronda {ronda_min_pnl_fantasma})")
         console.print(f" • Rondas acertadas en mente: {phantom_wins} ✅ / {phantom_losses} ❌")
         total_ph = phantom_wins + phantom_losses
         if total_ph > 0:
@@ -285,6 +344,7 @@ if __name__ == "__main__":
     parser.add_argument("--bankroll-fantasma", type=float, default=50000,
                         help="Bankroll inicial del mundo fantasma en COP (default: 50000)")
     parser.add_argument("--auto", action="store_true", help="Obtiene los resultados automáticamente de la web")
+    parser.add_argument("--stop", type=int, default=0, help="Detener después de N rondas (0 = infinito)")
 
     args = parser.parse_args()
 
@@ -311,5 +371,5 @@ if __name__ == "__main__":
 
     run_advisor(
         args.bankroll, args.perfil, hist_path, buff_path, ventanas,
-        args.auto, bankroll_fantasma_inicial=bankroll_fantasma_arg
+        args.auto, bankroll_fantasma_inicial=bankroll_fantasma_arg, stop_after=args.stop
     )

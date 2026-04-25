@@ -31,6 +31,10 @@ def render_header(
     phantom_stats: Dict[str, int] = None,
     bankroll_fantasma: float = None,
     pnl_fantasma: float = None,
+    max_pnl: float = 0.0,
+    min_pnl: float = 0.0,
+    max_pnl_f: float = 0.0,
+    min_pnl_f: float = 0.0,
 ) -> None:
     """Imprime el encabezado de la sesión actual."""
     pnl_str = f"+${pnl:,.0f}" if pnl >= 0 else f"-${abs(pnl):,.0f}"
@@ -43,6 +47,14 @@ def render_header(
     header.append(f"{pnl_str}", style=pnl_color)
     header.append(f" │ Ronda: ", style="bold")
     header.append(f"#{ronda}", style="bold yellow")
+    
+    # Picos Real
+    if max_pnl > 0 or min_pnl < 0:
+        header.append(f" │ [Máx: ", style="dim")
+        header.append(f"+${max_pnl:,.0f}", style="green dim")
+        header.append(f" │ Mín: ", style="dim")
+        header.append(f"-${abs(min_pnl):,.0f}", style="red dim")
+        header.append("]", style="dim")
 
     if phantom_stats:
         aciertos = phantom_stats.get("aciertos", 0)
@@ -59,6 +71,13 @@ def render_header(
         header.append(f"${bankroll_fantasma:,.0f} COP", style="bold magenta")
         header.append(f" │ PnL Fantasma: ", style="bold dim")
         header.append(f"{pnl_f_str}", style=pnl_f_color)
+        
+        # Picos Fantasma
+        header.append(f" │ [Máx: ", style="dim")
+        header.append(f"+${max_pnl_f:,.0f}", style="green dim")
+        header.append(f" │ Mín: ", style="dim")
+        header.append(f"-${abs(min_pnl_f):,.0f}", style="red dim")
+        header.append("]", style="dim")
 
     panel = Panel(
         header,

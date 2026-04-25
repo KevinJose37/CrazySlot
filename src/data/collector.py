@@ -151,11 +151,45 @@ def iniciar_sesion(sesion_id: str, bankroll_inicial: float, perfil: str) -> Path
     return log_path
 
 
+def registrar_ronda_sesion(
+    log_path: Path,
+    ronda: int,
+    resultado: str,
+    multiplicador: float | None,
+    pnl_real_ronda: float,
+    pnl_real_acumulado: float,
+    pnl_fantasma_ronda: float,
+    pnl_fantasma_acumulado: float,
+) -> None:
+    """Registra el resultado de una ronda específica en el log de la sesión."""
+    registro = {
+        "tipo": "ronda",
+        "ts": datetime.now(tz=timezone.utc).isoformat(),
+        "ronda": ronda,
+        "resultado": resultado,
+        "multiplicador": multiplicador,
+        "pnl_real_ronda": pnl_real_ronda,
+        "pnl_real_acumulado": pnl_real_acumulado,
+        "pnl_fantasma_ronda": pnl_fantasma_ronda,
+        "pnl_fantasma_acumulado": pnl_fantasma_acumulado,
+    }
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+
+
 def cerrar_sesion(
     log_path: Path,
     bankroll_final: float,
     rondas: int,
     pnl: float,
+    max_pnl: float = 0.0,
+    ronda_max_pnl: int = 0,
+    min_pnl: float = 0.0,
+    ronda_min_pnl: int = 0,
+    max_pnl_fantasma: float = 0.0,
+    ronda_max_pnl_fantasma: int = 0,
+    min_pnl_fantasma: float = 0.0,
+    ronda_min_pnl_fantasma: int = 0,
 ) -> None:
     """Registra el cierre de sesión."""
     footer = {
@@ -164,6 +198,14 @@ def cerrar_sesion(
         "bankroll_final": bankroll_final,
         "rondas":         rondas,
         "pnl":            pnl,
+        "max_pnl":        max_pnl,
+        "ronda_max_pnl":  ronda_max_pnl,
+        "min_pnl":        min_pnl,
+        "ronda_min_pnl":  ronda_min_pnl,
+        "max_pnl_fantasma": max_pnl_fantasma,
+        "ronda_max_pnl_fantasma": ronda_max_pnl_fantasma,
+        "min_pnl_fantasma": min_pnl_fantasma,
+        "ronda_min_pnl_fantasma": ronda_min_pnl_fantasma,
         "roi_pct":        round(pnl / (bankroll_final - pnl) * 100, 2) if (bankroll_final - pnl) > 0 else 0.0,
     }
     with open(log_path, "a", encoding="utf-8") as f:

@@ -10,5 +10,4 @@ services:
       - ./models:/app/models
     environment:
       - PYTHONUNBUFFERED=1
-      # Puedes sobrescribir el comando por defecto aquí si quieres cambiar el perfil o los montos
-      # command: ["python", "advisor.py", "--auto", "--perfil", "arriesgado", "--bankroll", "200000", "--bankroll-fantasma", "50000"]
+    command: ["python", "advisor.py", "--auto", "--perfil", "moderado", "--bankroll", "200000", "--bankroll-fantasma", "50000", "--stop", "50"]
