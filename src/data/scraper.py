@@ -52,13 +52,20 @@ def obtener_ultimo_resultado() -> Optional[Tuple[str, Optional[float], str]]:
     """Extrae el último resultado usando Playwright."""
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(
+                headless=True,
+                args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
+            )
             page = browser.new_page(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
             
-            page.goto(URL, wait_until="domcontentloaded", timeout=15000)
+            # Bloquear imágenes y fuentes para ahorrar recursos en el VPS
+            page.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,ttf}", lambda route: route.abort())
             
-            # Esperar a que carguen los sectores dinámicos
-            page.wait_for_selector(".crazy-time-sector", timeout=8000)
+            # Aumentamos timeout para el VPS
+            page.goto(URL, wait_until="domcontentloaded", timeout=30000)
+            
+            # Esperar a que carguen los sectores dinámicos (aumentado a 20s)
+            page.wait_for_selector(".crazy-time-sector", timeout=20000)
             
             sectores = page.query_selector_all(".crazy-time-sector")
             if not sectores:
@@ -84,11 +91,17 @@ def obtener_historial_reciente(limite: int = 50) -> List[Tuple[str, Optional[flo
     """Extrae los últimos N resultados."""
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(
+                headless=True,
+                args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
+            )
             page = browser.new_page(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
             
-            page.goto(URL, wait_until="domcontentloaded", timeout=30000)
-            page.wait_for_selector(".crazy-time-sector", timeout=15000)
+            # Bloquear imágenes y fuentes para ahorrar recursos en el VPS
+            page.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,ttf}", lambda route: route.abort())
+            
+            page.goto(URL, wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_selector(".crazy-time-sector", timeout=30000)
             
             sectores = page.query_selector_all(".crazy-time-sector")
             resultados = []

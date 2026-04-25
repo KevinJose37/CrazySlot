@@ -172,7 +172,7 @@ def run_advisor(
                                 console.print(f"\n[bold green]¡Nuevo resultado detectado! -> {resultado_ronda}{mult_text}[/bold green]")
                                 time.sleep(1.5) # Pausa para que el usuario pueda leerlo
                                 break
-                        time.sleep(15)
+                        time.sleep(30)
             else:
                 resultado_ronda = input_resultado_ronda()
                 if not resultado_ronda:
