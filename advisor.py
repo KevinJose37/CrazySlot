@@ -85,8 +85,15 @@ def run_advisor(
         console.print("Presiona ENTER para comenzar...")
         input()
     else:
-        console.print("[dim]Iniciando en modo automático...[/dim]")
-        time.sleep(2)
+        from src.data.scraper import CrazyTimeScraper
+        global _scraper
+        _scraper = CrazyTimeScraper()
+        with console.status("[bold cyan]Iniciando navegador persistente...[/bold cyan]", spinner="dots"):
+            if not _scraper.start():
+                console.print("[red]❌ No se pudo iniciar el scraper automático.[/red]")
+                return
+        console.print("[green]🚀 Scraper automático listo y persistente.[/green]")
+        time.sleep(1)
 
     try:
         ultimo_raw_id = None
@@ -152,27 +159,25 @@ def run_advisor(
                 from src.data.scraper import obtener_ultimo_resultado
                 from rich.status import Status
                 
-                with Status("[bold cyan]Esperando nuevo resultado en la web (auto)...[/bold cyan]", spinner="dots", console=console) as status:
+                with Status("[bold cyan]Escaneando DOM en tiempo real...[/bold cyan]", spinner="dots", console=console) as status:
                     while True:
-                        res = obtener_ultimo_resultado()
+                        res = _scraper.obtener_ultimo_resultado()
                         if res:
                             r_norm, r_mult, raw_id = res
                             # Mostrar qué está leyendo actualmente
                             mult_text = f" x{r_mult}" if r_mult else ""
-                            status.update(f"[bold cyan]Esperando nuevo resultado en la web (auto)...[/bold cyan] [dim](Último detectado en web: {r_norm}{mult_text})[/dim]")
+                            status.update(f"[bold cyan]Escaneando DOM...[/bold cyan] [dim](Último detectado: {r_norm}{mult_text})[/dim]")
                             
                             if ultimo_raw_id is None:
-                                # Primera vez que arranca, solo guardamos el ID para no procesar el mismo
+                                # Sincronización inicial
                                 ultimo_raw_id = raw_id
-                                status.update(f"[bold cyan]Sincronizado con la web.[/bold cyan] [dim](Esperando la siguiente ronda...)[/dim]")
                             elif raw_id != ultimo_raw_id:
                                 resultado_ronda = r_norm
                                 multiplicador = r_mult if r_mult else 0.0
                                 ultimo_raw_id = raw_id
-                                console.print(f"\n[bold green]¡Nuevo resultado detectado! -> {resultado_ronda}{mult_text}[/bold green]")
-                                time.sleep(1.5) # Pausa para que el usuario pueda leerlo
+                                console.print(f"\n[bold green]✨ ¡Nuevo resultado detectado! -> {resultado_ronda}{mult_text}[/bold green]")
                                 break
-                        time.sleep(30)
+                        time.sleep(5) # Consulta al DOM muy rápida (5s es seguro)
             else:
                 resultado_ronda = input_resultado_ronda()
                 if not resultado_ronda:
@@ -304,6 +309,13 @@ def run_advisor(
         pass
     finally:
         # Cierre de sesión seguro
+        # Detener scraper si existe
+        try:
+            if auto_mode and '_scraper' in globals():
+                _scraper.stop()
+        except:
+            pass
+            
         cerrar_sesion(
             log_sesion, bankroll, rondas, pnl,
             max_pnl, ronda_max_pnl, min_pnl, ronda_min_pnl,
