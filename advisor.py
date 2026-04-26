@@ -43,13 +43,20 @@ def run_advisor(
     auto_mode: bool = False,
     bankroll_fantasma_inicial: float = 50000.0,
     stop_after: int = 0,
+    reset_cada: int = 0,
+    modelo_path: str | list[str] = None,
 ):
     if perfil not in PERFILES:
         console.print(f"[red]❌ Perfil '{perfil}' no existe.[/red]")
         return
+    
+    # Manejo de múltiples modelos
+    modelos_list = [modelo_path] if isinstance(modelo_path, str) else (modelo_path or [])
+    current_model_idx = 0
+    current_modelo_path = modelos_list[current_model_idx] if modelos_list else None
 
     sesion_id = f"SES_{int(time.time())}"
-    log_sesion = iniciar_sesion(sesion_id, bankroll_inicial, perfil)
+    log_sesion = iniciar_sesion(sesion_id, bankroll_inicial, perfil, current_modelo_path)
 
     bankroll = bankroll_inicial
     rondas = 0
@@ -80,9 +87,9 @@ def run_advisor(
     phantom_losses = 0   # rondas donde la IA falló todos los símbolos en mente
     
     # ─── Inicializar Agente RL ───────────────────────────────────────────
-    agente_rl = CrazyTimeAgent("models/crazytime_ppo_v1.zip")
+    agente_rl = CrazyTimeAgent(current_modelo_path)
     if agente_rl.exists():
-        console.print("[green]🧠 Cerebro PPO cargado para el mundo fantasma.[/green]")
+        console.print(f"[green]🧠 Cerebro PPO cargado: {current_modelo_path}[/green]")
     else:
         console.print("[yellow]⚠️ Modelo PPO no encontrado. Fantasma usará heurística.[/yellow]")
     
@@ -105,6 +112,63 @@ def run_advisor(
 
     try:
         while True:
+            # Lógica de auto-reinicio de bankroll
+            needs_reset = False
+            if reset_cada > 0 and rondas > 0 and rondas % reset_cada == 0:
+                needs_reset = True
+                console.print(f"\n[bold cyan]🔄 Reinicio periódico (cada {reset_cada} rondas). Restaurando Bankrolls...[/bold cyan]")
+            elif bankroll_fantasma <= 0:
+                needs_reset = True
+                console.print(f"\n[bold red]💀 Bankroll Fantasma en cero. Reiniciando sesión para continuar...[/bold red]")
+            
+            if needs_reset:
+                # 1. Calcular Win Rate del fantasma antes de cerrar para el log
+                wr_f = 0.0
+                total_ph = phantom_wins + phantom_losses
+                if total_ph > 0:
+                    wr_f = phantom_wins / total_ph * 100
+
+                # 2. Cierre de sesión actual (guardado de datos en disco)
+                cerrar_sesion(
+                    log_sesion, bankroll, rondas, pnl,
+                    max_pnl, ronda_max_pnl, min_pnl, ronda_min_pnl,
+                    max_pnl_fantasma, ronda_max_pnl_fantasma, min_pnl_fantasma, ronda_min_pnl_fantasma,
+                    current_modelo_path, pnl_fantasma, wr_f
+                )
+                console.print(f"[dim]📁 Sesión anterior guardada correctamente.[/dim]")
+                
+                # 3. Intercalar Modelo (si hay más de uno)
+                if len(modelos_list) > 1:
+                    current_model_idx = (current_model_idx + 1) % len(modelos_list)
+                    current_modelo_path = modelos_list[current_model_idx]
+                    agente_rl = CrazyTimeAgent(current_modelo_path)
+                    if agente_rl.exists():
+                        console.print(f"[bold yellow]🔄 Cambiando modelo a: {current_modelo_path}[/bold yellow]")
+                    else:
+                        console.print(f"[red]⚠️ Modelo no encontrado: {current_modelo_path}[/red]")
+
+                # 4. Iniciar NUEVA sesión con nuevo ID
+                sesion_id = f"SES_{int(time.time())}"
+                log_sesion = iniciar_sesion(sesion_id, bankroll_inicial, perfil, current_modelo_path)
+                
+                # 5. Restaurar valores iniciales
+                bankroll = bankroll_inicial
+                bankroll_fantasma = bankroll_fantasma_inicial
+                pnl = 0.0
+                pnl_fantasma = 0.0
+                max_pnl = 0.0
+                min_pnl = 0.0
+                max_pnl_fantasma = 0.0
+                min_pnl_fantasma = 0.0
+                rondas = 0
+                phantom_wins = 0
+                phantom_losses = 0
+                phantom_stats = {"aciertos": 0, "fallos": 0, "racha_aciertos": 0}
+                historial_sesion = [] 
+                
+                console.print(f"[green]🆕 Nueva sesión {sesion_id} iniciada automáticamente.[/green]")
+                time.sleep(3)
+
             if stop_after > 0 and rondas >= stop_after:
                 console.print(f"\n[bold yellow]🛑 Límite de {stop_after} rondas alcanzado. Deteniendo para guardar sesión...[/bold yellow]")
                 break
@@ -368,10 +432,16 @@ def run_advisor(
         except:
             pass
             
+        wr = 0.0
+        total_ph = phantom_wins + phantom_losses
+        if total_ph > 0:
+            wr = phantom_wins / total_ph * 100
+
         cerrar_sesion(
             log_sesion, bankroll, rondas, pnl,
             max_pnl, ronda_max_pnl, min_pnl, ronda_min_pnl,
-            max_pnl_fantasma, ronda_max_pnl_fantasma, min_pnl_fantasma, ronda_min_pnl_fantasma
+            max_pnl_fantasma, ronda_max_pnl_fantasma, min_pnl_fantasma, ronda_min_pnl_fantasma,
+            modelo_path, pnl_fantasma, wr
         )
         console.print(f"\n[bold green]✅ Sesión finalizada.[/bold green] Log guardado en {log_sesion}")
         console.print(f"Bankroll final: ${bankroll:,.0f} (PnL: {pnl:+,.0f})")
@@ -398,7 +468,6 @@ def run_advisor(
         console.print(f" • Rondas acertadas en mente: {phantom_wins} ✅ / {phantom_losses} ❌")
         total_ph = phantom_wins + phantom_losses
         if total_ph > 0:
-            wr = phantom_wins / total_ph * 100
             console.print(f" • Win rate en mente:         {wr:.1f}%")
 
 if __name__ == "__main__":
@@ -409,6 +478,8 @@ if __name__ == "__main__":
                         help="Bankroll inicial del mundo fantasma en COP (default: 50000)")
     parser.add_argument("--auto", action="store_true", help="Obtiene los resultados automáticamente de la web")
     parser.add_argument("--stop", type=int, default=0, help="Detener después de N rondas (0 = infinito)")
+    parser.add_argument("--reset-cada", type=int, default=0, help="Reiniciar bankrolls cada N rondas (0 = nunca)")
+    parser.add_argument("--modelos", type=str, nargs='*', help="Lista de modelos separados por espacio o comas para intercalar")
 
     args = parser.parse_args()
 
@@ -433,7 +504,22 @@ if __name__ == "__main__":
         "corta": config.get("entrenamiento", {}).get("ventana_corta", 10),
     }
 
+    # Procesar modelos
+    if args.modelos:
+        # Si pasan --modelos a,b,c o --modelos a b c
+        modelos_parsed = []
+        for m in args.modelos:
+            if ',' in m:
+                modelos_parsed.extend(m.split(','))
+            else:
+                modelos_parsed.append(m)
+        modelo_path_arg = modelos_parsed
+    else:
+        modelo_path_arg = rutas.get("modelo", None)
+
     run_advisor(
         args.bankroll, args.perfil, hist_path, buff_path, ventanas,
-        args.auto, bankroll_fantasma_inicial=bankroll_fantasma_arg, stop_after=args.stop
+        args.auto, bankroll_fantasma_inicial=bankroll_fantasma_arg, stop_after=args.stop,
+        reset_cada=args.reset_cada,
+        modelo_path=modelo_path_arg
     )

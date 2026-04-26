@@ -135,7 +135,7 @@ def calcular_reward(
 
 # ─── Logs de sesión ───────────────────────────────────────────────────────────
 
-def iniciar_sesion(sesion_id: str, bankroll_inicial: float, perfil: str) -> Path:
+def iniciar_sesion(sesion_id: str, bankroll_inicial: float, perfil: str, modelo_usado: str = None) -> Path:
     """Crea el archivo de log para una sesión."""
     DEFAULT_SESSIONS.mkdir(parents=True, exist_ok=True)
     log_path = DEFAULT_SESSIONS / f"{sesion_id}.jsonl"
@@ -145,6 +145,7 @@ def iniciar_sesion(sesion_id: str, bankroll_inicial: float, perfil: str) -> Path
         "sesion_id":        sesion_id,
         "bankroll_inicial": bankroll_inicial,
         "perfil":           perfil,
+        "modelo_usado":     modelo_usado,
     }
     with open(log_path, "w", encoding="utf-8") as f:
         f.write(json.dumps(header, ensure_ascii=False) + "\n")
@@ -190,6 +191,9 @@ def cerrar_sesion(
     ronda_max_pnl_fantasma: int = 0,
     min_pnl_fantasma: float = 0.0,
     ronda_min_pnl_fantasma: int = 0,
+    modelo_usado: str = None,
+    pnl_fantasma: float = 0.0,
+    winrate_fantasma: float = 0.0,
 ) -> None:
     """Registra el cierre de sesión."""
     footer = {
@@ -207,6 +211,47 @@ def cerrar_sesion(
         "min_pnl_fantasma": min_pnl_fantasma,
         "ronda_min_pnl_fantasma": ronda_min_pnl_fantasma,
         "roi_pct":        round(pnl / (bankroll_final - pnl) * 100, 2) if (bankroll_final - pnl) > 0 else 0.0,
+        "modelo_usado":   modelo_usado,
+        "pnl_fantasma":   pnl_fantasma,
+        "winrate_fantasma": winrate_fantasma,
     }
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(json.dumps(footer, ensure_ascii=False) + "\n")
+        
+    sesion_id = log_path.stem
+    guardar_modelo_performance(
+        sesion_id, modelo_usado, rondas, pnl, footer["roi_pct"], 
+        pnl_fantasma, winrate_fantasma, 
+        max_pnl_fantasma, min_pnl_fantasma
+    )
+
+def guardar_modelo_performance(
+    sesion_id: str,
+    modelo_usado: str,
+    rondas_jugadas: int,
+    pnl_real: float,
+    roi_real: float,
+    pnl_fantasma: float,
+    winrate_fantasma: float,
+    max_pnl_fantasma: float,
+    min_pnl_fantasma: float,
+) -> None:
+    """Consolida el rendimiento final del modelo de una sesión para fácil comparación."""
+    path = Path("data/model_performance.jsonl")
+    _ensure(path)
+    
+    registro = {
+        "timestamp": datetime.now(tz=timezone.utc).isoformat(),
+        "sesion_id": sesion_id,
+        "modelo_usado": modelo_usado if modelo_usado else "heuristica",
+        "rondas_jugadas": rondas_jugadas,
+        "pnl_real": pnl_real,
+        "roi_real": roi_real,
+        "pnl_fantasma": pnl_fantasma,
+        "winrate_fantasma": winrate_fantasma,
+        "max_pnl_fantasma": max_pnl_fantasma,
+        "min_pnl_fantasma": min_pnl_fantasma,
+    }
+    
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(registro, ensure_ascii=False) + "\n")

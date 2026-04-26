@@ -17,7 +17,8 @@ def parse_args():
     parser.add_argument("--perfil", type=str, default="moderado")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--modelo", type=str, default=None, help="Cargar modelo existente")
-    parser.add_argument("--output", type=str, default="models/crazytime_ppo_v1.zip")
+    parser.add_argument("--output", type=str, default=None, help="Ruta de salida. Si no se especifica, se autogenera.")
+    parser.add_argument("--n_history", type=int, default=None, help="Cantidad de últimas caídas reales a usar")
     return parser.parse_args()
 
 def train():
@@ -33,6 +34,15 @@ def train():
     
     args = parse_args()
     
+    if not args.output:
+        timestamp_hash = int(time.time())
+        if args.modelo:
+            base_name = Path(args.modelo).stem
+            args.output = f"models/{base_name}_ft_{timestamp_hash}.zip"
+        else:
+            args.output = f"models/crazytime_ppo_{timestamp_hash}.zip"
+            
+
     print(f"Iniciando entrenamiento - Fase: {args.fase}")
     print(f"Pasos: {args.steps} | Perfil: {args.perfil} | Seed: {args.seed}")
     
@@ -44,7 +54,9 @@ def train():
             from src.data.ingester import get_resultados
             from pathlib import Path
             try:
-                historial_real = get_resultados(Path("data/historial_caidas.jsonl"))
+                historial_real = get_resultados(Path("data/historial_caidas.jsonl"), n=args.n_history)
+                if args.n_history:
+                    print(f"Usando las últimas {len(historial_real)} rondas del historial.")
             except Exception as e:
                 print(f"Error cargando historial: {e}. Usando simulación.")
                 historial_real = None
