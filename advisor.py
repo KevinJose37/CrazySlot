@@ -30,6 +30,7 @@ from src.agent.ppo_agent import CrazyTimeAgent
 from src.data.collector import guardar_experiencia, iniciar_sesion, cerrar_sesion, calcular_reward, registrar_ronda_sesion
 from src.ui.advisor_cli import (
     clear_screen, render_header, render_recomendacion,
+    render_last_round_status,
     input_resultado_ronda, input_multiplicador, console
 )
 
@@ -60,6 +61,13 @@ def run_advisor(
     phantom_stats = {"aciertos": 0, "fallos": 0, "racha_aciertos": 0}
     rondas_reales_hechas = 0
     rondas_skip_hechas = 0
+
+    # ── Historial en memoria para la UI ────────────────────────────────
+    historial_sesion: list = []          # registros de cada ronda para la tabla
+    ultimo_resultado_ui: str | None = None
+    ultimo_mult_ui: float | None = None
+    ultimo_pnl_real_ui: float | None = None
+    ultimo_pnl_fantasma_ui: float | None = None
 
     # ─── Estado del Mundo Fantasma ───────────────────────────────────────
     bankroll_fantasma = bankroll_fantasma_inicial
@@ -96,7 +104,6 @@ def run_advisor(
         time.sleep(1)
 
     try:
-        ultimo_raw_id = None
         while True:
             if stop_after > 0 and rondas >= stop_after:
                 console.print(f"\n[bold yellow]🛑 Límite de {stop_after} rondas alcanzado. Deteniendo para guardar sesión...[/bold yellow]")
@@ -151,33 +158,59 @@ def run_advisor(
                 accion_rl=accion_rl,
             )
 
-            # 5. Mostrar a usuario (con sección fantasma)
-            render_recomendacion(apuestas, señales, perfil, apuestas_fantasma)
+            # 5. Mostrar a usuario (con sección fantasma + historial)
+            render_recomendacion(apuestas, señales, perfil, apuestas_fantasma, historial_sesion)
             
             # 6. Esperar resultado real
             if auto_mode:
-                from src.data.scraper import obtener_ultimo_resultado
+                from src.data.scraper import BONUS_SIMBOLOS
+                from src.constants import NOMBRE_DISPLAY
                 from rich.status import Status
-                
-                with Status("[bold cyan]Escaneando DOM en tiempo real...[/bold cyan]", spinner="dots", console=console) as status:
-                    while True:
-                        res = _scraper.obtener_ultimo_resultado()
-                        if res:
-                            r_norm, r_mult, raw_id = res
-                            # Mostrar qué está leyendo actualmente
-                            mult_text = f" x{r_mult}" if r_mult else ""
-                            status.update(f"[bold cyan]Escaneando DOM...[/bold cyan] [dim](Último detectado: {r_norm}{mult_text})[/dim]")
-                            
-                            if ultimo_raw_id is None:
-                                # Sincronización inicial
-                                ultimo_raw_id = raw_id
-                            elif raw_id != ultimo_raw_id:
-                                resultado_ronda = r_norm
-                                multiplicador = r_mult if r_mult else 0.0
-                                ultimo_raw_id = raw_id
-                                console.print(f"\n[bold green]✨ ¡Nuevo resultado detectado! -> {resultado_ronda}{mult_text}[/bold green]")
-                                break
-                        time.sleep(5) # Consulta al DOM muy rápida (5s es seguro)
+
+                with Status("[bold cyan]Escaneando DOM...[/bold cyan]", spinner="dots", console=console) as status:
+                    # Mini-panel con resultado de la última ronda
+                    render_last_round_status(
+                        ultimo_resultado_ui, ultimo_mult_ui,
+                        ultimo_pnl_real_ui, ultimo_pnl_fantasma_ui
+                    )
+
+                    # ─ FASE 1: Detectar inicio de ronda (rápido, no bloqueante) ─
+                    r_norm = None
+                    while r_norm is None:
+                        det = _scraper.obtener_nuevo_resultado()
+                        if det:
+                            r_norm, _ = det
+                        else:
+                            estado_live = _scraper._live_state
+                            if estado_live == "spinner":
+                                status.update("[bold cyan]Escaneando DOM...[/bold cyan] [dim]🎡 Girando...[/dim]")
+                            else:
+                                status.update("[bold cyan]Escaneando DOM...[/bold cyan] [dim]Esperando nueva ronda...[/dim]")
+                            time.sleep(2)
+
+                    # ─ FASE 2: Esperar multiplicador del historial ─
+                    nombre_ronda = NOMBRE_DISPLAY.get(r_norm, r_norm)
+                    if r_norm in BONUS_SIMBOLOS:
+                        status.update(
+                            f"[bold yellow]🎰 {nombre_ronda} en curso...[/bold yellow] "
+                            f"[dim]Esperando resultado del bonus (puede tardar minutos)[/dim]"
+                        )
+                    else:
+                        status.update(
+                            f"[bold cyan]✓ {nombre_ronda} detectado.[/bold cyan] "
+                            f"[dim]Confirmando en historial...[/dim]"
+                        )
+
+                    r_mult = _scraper.esperar_multiplicador_confirmado(r_norm)
+
+                    # Resultado final listo
+                    resultado_ronda = r_norm
+                    multiplicador   = r_mult if r_mult else 0.0
+                    mult_text       = f" ×{r_mult:.0f}" if r_mult else ""
+                    console.print(
+                        f"\n[bold green]✨ {nombre_ronda}{mult_text}[/bold green]"
+                        + (" — [dim]bonus terminado[/dim]" if r_norm in BONUS_SIMBOLOS else "")
+                    )
             else:
                 resultado_ronda = input_resultado_ronda()
                 if not resultado_ronda:
@@ -237,6 +270,10 @@ def run_advisor(
                 
             pnl = bankroll - bankroll_inicial
             rondas += 1
+
+            # ── Actualizar variables de UI de última ronda ──────────────────────
+            ultimo_resultado_ui = resultado_ronda
+            ultimo_mult_ui      = multiplicador if multiplicador else None
             if pnl > max_pnl:
                 max_pnl = pnl
                 ronda_max_pnl = rondas
@@ -288,6 +325,21 @@ def run_advisor(
                     console.print(f"[bold magenta]👻 Mundo Fantasma: +${ganancia_f:,.0f} ✅[/bold magenta]")
                 else:
                     console.print(f"[dim]👻 Mundo Fantasma: ${ganancia_f:,.0f} ❌[/dim]")
+
+            # Actualizar PnL UI de última ronda (ahora que ya sabemos ganancia_f)
+            ultimo_pnl_real_ui     = bankroll - bankroll_antes
+            ultimo_pnl_fantasma_ui = ganancia_f
+
+            # Añadir al historial de sesión para la tabla
+            historial_sesion.append({
+                "ronda":              rondas,
+                "resultado":          resultado_ronda,
+                "multiplicador":      multiplicador if multiplicador and multiplicador > 1 else None,
+                "total_apostado":     total_apostado,
+                "total_apostado_f":   apuestas_fantasma.get("total_fiat", 0) if apuestas_fantasma else 0,
+                "pnl_real_ronda":     bankroll - bankroll_antes,
+                "pnl_fantasma_ronda": ganancia_f,
+            })
 
             # Log de la ronda individual en la sesión
             registrar_ronda_sesion(

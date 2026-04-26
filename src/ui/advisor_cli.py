@@ -7,7 +7,7 @@ de inputs del usuario en Modo Real interactivo.
 
 from __future__ import annotations
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -96,15 +96,64 @@ def _bar_confianza(score: float) -> str:
     return "█" * filled + "░" * empty
 
 
+def render_last_round_status(
+    ultimo_resultado: Optional[str],
+    ultimo_multiplicador: Optional[float],
+    ultimo_pnl_real: Optional[float],
+    ultimo_pnl_fantasma: Optional[float],
+) -> None:
+    """
+    Muestra un mini-panel con el resultado de la última ronda mientras
+    se espera la siguiente. Se llama dentro del loop de espera en advisor.py.
+    """
+    if ultimo_resultado is None:
+        return
+
+    from src.constants import NOMBRE_DISPLAY
+    nombre = NOMBRE_DISPLAY.get(ultimo_resultado, ultimo_resultado.upper())
+    mult_txt = f" ×{ultimo_multiplicador:.0f}" if ultimo_multiplicador and ultimo_multiplicador > 1 else ""
+
+    pnl_r = ultimo_pnl_real or 0.0
+    pnl_f = ultimo_pnl_fantasma or 0.0
+
+    real_color = "green" if pnl_r >= 0 else "red"
+    fant_color = "green" if pnl_f >= 0 else "red"
+    real_sign  = "+" if pnl_r >= 0 else "-"
+    fant_sign  = "+" if pnl_f >= 0 else "-"
+
+    t = Table(show_header=False, box=None, padding=(0, 2))
+    t.add_row(
+        f"🎯 [bold white]Último resultado:[/bold white]",
+        f"[bold yellow]{nombre}{mult_txt}[/bold yellow]",
+    )
+    t.add_row(
+        f"💰 [bold]Real:[/bold]",
+        f"[{real_color}]{real_sign}${abs(pnl_r):,.0f}[/{real_color}]",
+    )
+    t.add_row(
+        f"👻 [bold]Fantasma:[/bold]",
+        f"[{fant_color}]{fant_sign}${abs(pnl_f):,.0f}[/{fant_color}]",
+    )
+    panel = Panel(
+        t,
+        title="[dim]⏳ Última Ronda[/dim]",
+        border_style="dim",
+        box=box.SIMPLE,
+    )
+    console.print(panel)
+
+
 def render_recomendacion(
     apuestas: Dict[str, Any],
     señales: Dict[str, Any],
     perfil: str,
     apuestas_fantasma: Optional[Dict[str, Any]] = None,
+    historial_sesion: Optional[List[Dict]] = None,
 ) -> None:
     """
     Imprime la recomendación completa según el formato del prompt.
     Siempre incluye la sección de APUESTAS EN MENTE del mundo fantasma.
+    Incluye historial de rondas de la sesión si se proporciona.
     """
     # 1. Apuestas Recomendadas (mundo real)
     table_apuestas = Table(show_header=False, box=None, padding=(0, 2))
@@ -186,9 +235,59 @@ def render_recomendacion(
     barra = f"[{color_confianza}]{_bar_confianza(score)}[/] {int(score*100)}%"
     señal_txt = señales["señal_global"].upper()
 
-    # Construcción final del panel
+    # ── Historial de rondas de la sesión ───────────────────────────────
+    table_hist = None
+    if historial_sesion and len(historial_sesion) > 0:
+        table_hist = Table(
+            show_header=True,
+            header_style="bold dim",
+            box=box.SIMPLE_HEAD,
+            padding=(0, 1),
+        )
+        table_hist.add_column("Rnd",        style="dim", width=4,  justify="right")
+        table_hist.add_column("Resultado",              width=14, justify="left")
+        table_hist.add_column("Mult",                   width=7,  justify="right")
+        table_hist.add_column("Apuesta 👻",              width=14, justify="right")
+        table_hist.add_column("PnL 👻",                  width=14, justify="right")
+
+        # Mostrar las últimas 10 rondas (más reciente abajo)
+        for r in historial_sesion[-10:]:
+            num       = str(r.get("ronda", "-"))
+            resultado = NOMBRE_DISPLAY.get(r.get("resultado", ""), r.get("resultado", "-").upper())
+            mult      = r.get("multiplicador")
+            mult_s    = f"[×{mult:.0f}]" if mult and mult > 1 else "-"
+
+            # Apuesta fantasma
+            apuesta_f = r.get("total_apostado_f", 0)
+            apuesta_s = (
+                f"[magenta]${apuesta_f:,.0f}[/magenta]"
+                if apuesta_f > 0
+                else "[dim]skip[/dim]"
+            )
+
+            pnl_f = r.get("pnl_fantasma_ronda", 0.0)
+            color_f = "green" if pnl_f >= 0 else "red"
+            sign_f  = "+" if pnl_f >= 0 else "-"
+            pnl_f_s = f"[{color_f}]{sign_f}${abs(pnl_f):,.0f}[/{color_f}]"
+
+            # Resultado en negrita amarilla si es bonus
+            is_bonus = r.get("resultado", "") in ["coin_flip", "cash_hunt", "pachinko", "crazy_time"]
+            res_s = f"[bold yellow]{resultado}[/bold yellow]" if is_bonus else resultado
+
+            # Mult en amarillo si es bonus
+            mult_display = f"[yellow]{mult_s}[/yellow]" if is_bonus and mult_s != "-" else f"[dim]{mult_s}[/dim]"
+
+            table_hist.add_row(num, res_s, mult_display, apuesta_s, pnl_f_s)
+
+    # ── Construcción final del panel ────────────────────────────────────
     inner_table = Table.grid(padding=1)
     inner_table.add_column(justify="left")
+
+    # Historial de rondas (si hay datos)
+    if table_hist:
+        inner_table.add_row("[bold]📋 HISTORIAL DE RONDAS (sesión):[/bold]")
+        inner_table.add_row(table_hist)
+        inner_table.add_row("-" * 50)
 
     inner_table.add_row("[bold]APUESTAS REALES:[/bold]")
     inner_table.add_row(table_apuestas)

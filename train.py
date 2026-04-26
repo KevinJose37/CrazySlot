@@ -24,7 +24,7 @@ def train():
     try:
         from stable_baselines3 import PPO
     except ImportError:
-        print("❌ Error: stable-baselines3 no está instalado.")
+        print("Error: stable-baselines3 no está instalado.")
         print("Ejecuta: pip install stable-baselines3 gymnasium")
         return
 
@@ -33,8 +33,8 @@ def train():
     
     args = parse_args()
     
-    print(f"🚀 Iniciando entrenamiento - Fase: {args.fase}")
-    print(f"▶ Pasos: {args.steps} | Perfil: {args.perfil} | Seed: {args.seed}")
+    print(f"Iniciando entrenamiento - Fase: {args.fase}")
+    print(f"Pasos: {args.steps} | Perfil: {args.perfil} | Seed: {args.seed}")
     
     # 1. Configurar entorno
     def make_env():
@@ -46,7 +46,7 @@ def train():
             try:
                 historial_real = get_resultados(Path("data/historial_caidas.jsonl"))
             except Exception as e:
-                print(f"⚠️ Error cargando historial: {e}. Usando simulación.")
+                print(f"Error cargando historial: {e}. Usando simulación.")
                 historial_real = None
             return CrazyTimeEnv(bankroll_inicial=100_000, perfil=args.perfil, historical_data=historial_real)
         else:
@@ -56,10 +56,10 @@ def train():
     agente = CrazyTimeAgent(args.modelo)
     
     if not agente.exists():
-        print("✨ Creando nuevo modelo PPO desde cero...")
+        print("Creando nuevo modelo PPO desde cero...")
         agente.crear_nuevo_modelo(make_env)
     else:
-        print(f"📦 Modelo {args.modelo} cargado correctamente.")
+        print(f"Modelo {args.modelo} cargado correctamente.")
         # Re-asociar entorno para fine-tuning
         from stable_baselines3.common.env_util import make_vec_env
         vec_env = make_vec_env(make_env, n_envs=4)
@@ -70,15 +70,15 @@ def train():
     try:
         agente.entrenar(total_timesteps=args.steps)
     except KeyboardInterrupt:
-        print("\n⚠️ Entrenamiento interrumpido por el usuario.")
+        print("\nEntrenamiento interrumpido por el usuario.")
         
     t_end = time.time()
-    print(f"⏱️ Tiempo de entrenamiento: {t_end - t_start:.2f} segundos.")
+    print(f"Tiempo de entrenamiento: {t_end - t_start:.2f} segundos.")
     
     # 4. Guardar
     out_path = Path(args.output)
     agente.guardar(out_path)
-    print(f"💾 Modelo guardado en: {out_path}")
+    print(f"Modelo guardado en: {out_path}")
 
 if __name__ == "__main__":
     train()
