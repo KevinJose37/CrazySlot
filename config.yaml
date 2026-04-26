@@ -2,7 +2,7 @@ bankroll:
   inicial: 200000
   moneda: "COP"
 
-perfil_riesgo: "conservador"   # ultra_conservador | conservador | moderado | agresivo
+perfil_riesgo: "moderado"   # ultra_conservador | conservador | moderado | agresivo
 
 entrenamiento:
   ventana_frecuencia: 50
@@ -13,8 +13,19 @@ entrenamiento:
   umbral_sesgo_fuerte: 0.12
   auto_retrain_cada_n_rondas: 500
 
+  # Ventana óptima según análisis forense del modelo god:
+  # 300-400 rondas = punto dulce donde mejor correlaciona PnL
+  ventana_entrenamiento_optima: 300
+
 rutas:
-  modelo: "models/crazytime_ppo_v1_god_v1.zip"
+  # Modelo para el ASESOR REAL (recomendación visible a ti)
+  # Mejor resultado: god_v1 (entrenado con ~379 rondas de historial)
+  modelo: "models/crazytime_ppo_1777219328.zip"
+
+  # Modelo para el FANTASMA (46 dimensiones, incluye patrón estadístico)
+  # Entrenar con: python train_patron.py --fase real --ventana 300 --steps 50000
+  modelo_patron: "models/patron_v1.zip"
+
   buffer: "data/experience_buffer.jsonl"
   historial: "data/historial_caidas.jsonl"
   logs: "logs/"
@@ -31,5 +42,5 @@ auto_mejora:
 # No afecta el bankroll real del usuario.
 # Montos válidos: 500 / 1000 / 2000 / 5000 / 10000 COP
 bankroll_fantasma:
-  inicial: 50000          # COP — también configurable con --bankroll-fantasma en CLI
+  inicial: 200000         # COP — también configurable con --bankroll-fantasma en CLI
   kelly_multiplier: 0.25  # Quarter Kelly (conservador dentro del mundo fantasma)

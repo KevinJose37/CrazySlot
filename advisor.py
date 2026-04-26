@@ -45,6 +45,7 @@ def run_advisor(
     stop_after: int = 0,
     reset_cada: int = 0,
     modelo_path: str | list[str] = None,
+    **kwargs,
 ):
     if perfil not in PERFILES:
         console.print(f"[red]❌ Perfil '{perfil}' no existe.[/red]")
@@ -92,6 +93,24 @@ def run_advisor(
         console.print(f"[green]🧠 Cerebro PPO cargado: {current_modelo_path}[/green]")
     else:
         console.print("[yellow]⚠️ Modelo PPO no encontrado. Fantasma usará heurística.[/yellow]")
+
+    # ─── Agente RL de Patrón (modelo 46d) para el Fantasma ──────────────────
+    # Se inicializa solo si se pasa --modelo-patron. No afecta el flujo normal.
+    modelo_patron_path = kwargs.get("modelo_patron_path", None)
+    agente_rl_patron = None
+    if modelo_patron_path:
+        try:
+            from stable_baselines3 import PPO as _PPO
+            _m = _PPO.load(modelo_patron_path)
+            # Verificar que es un modelo de 46d
+            if hasattr(_m, "observation_space") and _m.observation_space.shape[0] == 46:
+                agente_rl_patron = _m
+                console.print(f"[bold magenta]👻🧠 Modelo Patrón (46d) cargado: {modelo_patron_path}[/bold magenta]")
+            else:
+                dim = getattr(_m.observation_space, 'shape', ('?',))[0]
+                console.print(f"[yellow]⚠️ Modelo patrón tiene {dim}d (esperado 46d). Ignorando.[/yellow]")
+        except Exception as e:
+            console.print(f"[red]⚠️ No se pudo cargar modelo patrón: {e}[/red]")
     
     console.print(f"[green]✅ Sesión {sesion_id} iniciada.[/green]")
     console.print(f"[dim]Bankroll Fantasma inicial: ${bankroll_fantasma_inicial:,.0f} COP[/dim]")
@@ -212,8 +231,18 @@ def run_advisor(
 
             # 4b. Obtener predicción del agente RL para el Fantasma
             from src.data.preprocessor import state_to_numpy
-            estado_numpy = state_to_numpy(estado)
-            accion_rl = agente_rl.predecir(estado_numpy) if agente_rl.exists() else None
+            estado_numpy = state_to_numpy(estado)  # 36d — para agente normal
+
+            # 4b-PATRON: Si hay modelo de patrón, calcular obs extendida (46d) en tiempo real
+            if agente_rl_patron is not None:
+                from src.features.patron_features import calcular_patron_features
+                patron_vec  = calcular_patron_features(resultados, ventana=50)
+                import numpy as _np
+                obs_patron  = _np.concatenate([estado_numpy, patron_vec]).astype(_np.float32)
+                accion_rl_raw, _ = agente_rl_patron.predict(obs_patron, deterministic=True)
+                accion_rl   = accion_rl_raw
+            else:
+                accion_rl = agente_rl.predecir(estado_numpy) if agente_rl.exists() else None
 
             # 4c. Decidir apuestas FANTASMA (siempre, impulsado por RL si existe)
             apuestas_fantasma = calcular_apuestas_fantasma(
@@ -480,6 +509,8 @@ if __name__ == "__main__":
     parser.add_argument("--stop", type=int, default=0, help="Detener después de N rondas (0 = infinito)")
     parser.add_argument("--reset-cada", type=int, default=0, help="Reiniciar bankrolls cada N rondas (0 = nunca)")
     parser.add_argument("--modelos", type=str, nargs='*', help="Lista de modelos separados por espacio o comas para intercalar")
+    parser.add_argument("--modelo-patron", type=str, default=None, dest="modelo_patron",
+                        help="Modelo patrón (46d) para el Fantasma. Entrenado con train_patron.py")
 
     args = parser.parse_args()
 
@@ -521,5 +552,6 @@ if __name__ == "__main__":
         args.bankroll, args.perfil, hist_path, buff_path, ventanas,
         args.auto, bankroll_fantasma_inicial=bankroll_fantasma_arg, stop_after=args.stop,
         reset_cada=args.reset_cada,
-        modelo_path=modelo_path_arg
+        modelo_path=modelo_path_arg,
+        modelo_patron_path=args.modelo_patron,
     )
