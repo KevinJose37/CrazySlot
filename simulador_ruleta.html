@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crazy Time — Simulador de Dealer Signature</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e17;--card:#141a2a;--card2:#1a2236;--border:#2a3350;--text:#e8eaf0;--dim:#7a8aaa;--accent:#c8a020;--accent2:#f0c040;--green:#50c878;--red:#e05050;--blue:#5080d0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;overflow-x:hidden}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.header{text-align:center;padding:16px 20px 8px;border-bottom:1px solid var(--border)}
+.header h1{font-size:1.5rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px}
+.header p{font-size:.75rem;color:var(--dim);margin-top:2px}
+.main{display:flex;gap:24px;padding:20px 24px;flex:1;max-width:1400px;margin:0 auto;width:100%}
+.wheel-col{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:420px}
+.canvas-wrap{position:relative;width:450px;height:450px}
+#wheelCanvas{border-radius:50%;box-shadow:0 0 40px rgba(200,160,32,.15),0 0 80px rgba(0,0,0,.5)}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #e02020;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));z-index:10}
+.pointer::after{content:'';position:absolute;top:-27px;left:-12px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #ff4040}
+.result-box{width:450px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--border);text-align:center;min-height:70px;display:flex;align-items:center;justify-content:center;gap:12px;transition:all .3s}
+.result-box .symbol{font-size:1.6rem;font-weight:800;padding:6px 18px;border-radius:8px;min-width:80px}
+.result-box .info{text-align:left;font-size:.8rem;color:var(--dim)}
+.result-box .info .type{font-weight:700;font-size:.9rem}
+.ctrl-col{flex:1;display:flex;flex-direction:column;gap:14px;max-width:520px;overflow-y:auto;max-height:calc(100vh - 100px);padding-right:8px}
+.ctrl-col::-webkit-scrollbar{width:5px}
+.ctrl-col::-webkit-scrollbar-track{background:transparent}
+.ctrl-col::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.card h3{font-size:.8rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent);margin-bottom:12px}
+.btn-group{display:flex;gap:6px}
+.btn-group button{flex:1;padding:8px 4px;border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:8px;cursor:pointer;font-size:.8rem;font-weight:600;transition:all .15s}
+.btn-group button:hover{border-color:var(--accent);background:#1e2840}
+.btn-group button.active{background:linear-gradient(135deg,#2a3a60,#1e2e50);border-color:var(--accent);color:var(--accent2);box-shadow:0 0 12px rgba(200,160,32,.15)}
+.slider-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.slider-row label{font-size:.78rem;color:var(--dim);min-width:130px}
+.slider-row input[type=range]{flex:1;accent-color:var(--accent);height:6px}
+.slider-row .val{min-width:28px;text-align:center;font-weight:700;font-size:.9rem;color:var(--accent2)}
+#spinBtn{width:100%;padding:14px;font-size:1.1rem;font-weight:800;border:none;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,#c8a020,#e0b830);color:#0a0e17;letter-spacing:1px;transition:all .2s;text-transform:uppercase}
+#spinBtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 20px rgba(200,160,32,.4)}
+#spinBtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#spinBtn:active:not(:disabled){transform:translateY(1px)}
+.btn-secondary{padding:8px 16px;font-size:.75rem;border:1px solid var(--border);background:var(--card2);color:var(--dim);border-radius:8px;cursor:pointer;transition:all .15s}
+.btn-secondary:hover{border-color:var(--accent);color:var(--text)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metric{background:var(--card2);border-radius:10px;padding:12px;text-align:center;border:1px solid transparent;transition:border-color .3s}
+.metric .val{font-size:1.4rem;font-weight:800;color:var(--accent2)}
+.metric .lbl{font-size:.65rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.dist-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.78rem}
+.dist-row .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dist-row .name{min-width:70px;color:var(--dim)}
+.dist-row .bar-wrap{flex:1;height:14px;background:#0d1220;border-radius:7px;overflow:hidden;position:relative}
+.dist-row .bar{height:100%;border-radius:7px;transition:width .4s ease}
+.dist-row .pcts{min-width:100px;text-align:right;font-size:.7rem;font-family:'Courier New',monospace}
+.dist-row .arrow{font-size:.75rem;min-width:16px;text-align:center;font-weight:700}
+.corr-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.corr-col{background:var(--card2);border-radius:8px;padding:10px;font-size:.72rem}
+.corr-col h4{text-align:center;font-size:.7rem;color:var(--accent);margin-bottom:8px;text-transform:uppercase}
+.corr-row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #1a2030}
+.corr-row .cv{font-weight:700;font-family:'Courier New',monospace}
+.corr-row .cv.over{color:var(--green)}
+.corr-row .cv.under{color:var(--red)}
+#exportBtn{display:none;width:100%;padding:10px;font-size:.85rem;font-weight:700;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;cursor:pointer;transition:all .2s;margin-top:4px}
+#exportBtn:hover{background:var(--accent);color:var(--bg)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+<h1>🎡 CRAZY TIME — DEALER SIGNATURE SIMULATOR</h1>
+<p>Replica la física del giro del crupier para estudiar patrones de caída</p>
+</div>
+<div class="main">
+<div class="wheel-col">
+<div class="canvas-wrap">
+<div class="pointer"></div>
+<canvas id="wheelCanvas" width="450" height="450"></canvas>
+</div>
+<div class="result-box" id="resultBox">
+<span style="color:var(--dim);font-size:.9rem">Configura los parámetros y presiona GIRAR</span>
+</div>
+</div>
+<div class="ctrl-col">
+<div class="card">
+<h3>⚙ Controles del Crupier</h3>
+<div style="margin-bottom:10px">
+<div style="font-size:.72rem;color:var(--dim);margin-bottom:4px">Posición del crupier</div>
+<div class="btn-group" id="dealerBtns">
+<button data-val="-1" onclick="setDealer(-1,this)">◀ Izquierda</button>
+<button data-val="0" class="active" onclick="setDealer(0,this)">Centro</button>
+<button data-val="1" onclick="setDealer(1,this)">Derecha ▶</button>
+</div>
+</div>
+<div style="margin-bottom:10px">
+<div style="font-size:.72rem;color:var(--dim);margin-bottom:4px">Dirección del giro</div>
+<div class="btn-group" id="dirBtns">
+<button data-val="1" class="active" onclick="setDir(1,this)">↻ Horario</button>
+<button data-val="-1" onclick="setDir(-1,this)">↺ Antihorario</button>
+</div>
+</div>
+<div class="slider-row">
+<label>Movimientos previos</label>
+<input type="range" id="preMoves" min="0" max="15" value="8" oninput="document.getElementById('preMovesVal').textContent=this.value">
+<span class="val" id="preMovesVal">8</span>
+</div>
+<div class="slider-row">
+<label>Fuerza del giro</label>
+<input type="range" id="force" min="1" max="10" value="5" oninput="document.getElementById('forceVal').textContent=this.value">
+<span class="val" id="forceVal">5</span>
+</div>
+<div class="slider-row">
+<label>Peso de la ruleta</label>
+<input type="range" id="weight" min="1" max="10" value="6" oninput="document.getElementById('weightVal').textContent=this.value">
+<span class="val" id="weightVal">6</span>
+</div>
+<button id="spinBtn" onclick="spin()">🎰 GIRAR</button>
+<div style="display:flex;gap:8px;margin-top:6px">
+<button class="btn-secondary" onclick="resetStats()" style="flex:1">🔄 Reiniciar stats</button>
+<button class="btn-secondary" id="exportBtn" onclick="exportData()">📦 Exportar datos al modelo →</button>
+</div>
+</div>
+<div class="card">
+<h3>📊 Métricas</h3>
+<div class="metrics">
+<div class="metric"><div class="val" id="mTotal">0</div><div class="lbl">Total giros</div></div>
+<div class="metric"><div class="val" id="mBonus">0%</div><div class="lbl">% Bonos</div></div>
+<div class="metric"><div class="val" id="mDevSym">—</div><div class="lbl">Mayor desviación</div></div>
+<div class="metric"><div class="val" id="mDealer">Centro</div><div class="lbl">Pos. crupier</div></div>
+</div>
+</div>
+<div class="card">
+<h3>📈 Distribución acumulada</h3>
+<div id="distPanel"></div>
+</div>
+<div class="card" id="corrCard" style="display:none">
+<h3>🔗 Correlación Crupier → Símbolo</h3>
+<div class="corr-grid" id="corrGrid"></div>
+</div>
+</div>
+</div>
+</div>
+<script>
+const TWO_PI=2*Math.PI;
+const NUM=54;
+const SLOT=TWO_PI/NUM;
+const SEGMENTS=[
+"Crazy Time","1","2","5","1","2","Pachinko","1","5","1",
+"2","1","Coin Flip","1","2","1","10","2","Cash Hunt","1",
+"2","1","5","1","Coin Flip","1","5","2","10","1",
+"Pachinko","1","2","5","1","2","Coin Flip","1","10","1",
+"5","1","Cash Hunt","1","2","5","1","2","Coin Flip","2",
+"1","10","2","1"
+];
+const COLORS={
+"1":{bg:"#4A7EC7",fr:"#7AAAE8"},
+"2":{bg:"#B05888",fr:"#D880B0"},
+"5":{bg:"#D4941A",fr:"#F0C040"},
+"10":{bg:"#2E6B4A",fr:"#50A070"},
+"Coin Flip":{bg:"#D45520",fr:"#F07840"},
+"Cash Hunt":{bg:"#3A9060",fr:"#60C088"},
+"Pachinko":{bg:"#6B4AAA",fr:"#A080D8"},
+"Crazy Time":{bg:"#C02828",fr:"#E05050"}
+};
+const ABBR={"Coin Flip":"CF","Cash Hunt":"CH","Pachinko":"PCH","Crazy Time":"CT"};
+const DISPLAY_NAMES=["1","2","5","10","Coin Flip","Cash Hunt","Pachinko","Crazy Time"];
+const BONUS=new Set(["Coin Flip","Cash Hunt","Pachinko","Crazy Time"]);
+const THEO={};
+SEGMENTS.forEach(s=>{THEO[s]=(THEO[s]||0)+1});
+Object.keys(THEO).forEach(k=>THEO[k]/=NUM);
+
+const canvas=document.getElementById("wheelCanvas");
+const ctx=canvas.getContext("2d");
+const CX=225,CY=225,R=210,R_INNER=50;
+
+let wheelAngle=0;
+let spinning=false;
+let dealerPos=0;
+let direction=1;
+let history=[];
+let countBySymbol={};
+let countByDealer={izq:{},centro:{},der:{}};
+DISPLAY_NAMES.forEach(n=>{countBySymbol[n]=0;countByDealer.izq[n]=0;countByDealer.centro[n]=0;countByDealer.der[n]=0});
+
+// Animation state
+let animStart=0,animDur=0,animDelta=0,animStartAngle=0;
+
+function setDealer(v,el){
+  dealerPos=v;
+  document.querySelectorAll("#dealerBtns button").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  const names={"-1":"Izquierda","0":"Centro","1":"Derecha"};
+  document.getElementById("mDealer").textContent=names[v];
+}
+function setDir(v,el){
+  direction=v;
+  document.querySelectorAll("#dirBtns button").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+}
+
+function drawWheel(){
+  ctx.clearRect(0,0,450,450);
+  ctx.save();
+  ctx.translate(CX,CY);
+
+  // Gold outer ring
+  ctx.beginPath();ctx.arc(0,0,R+6,0,TWO_PI);
+  const grd=ctx.createRadialGradient(0,0,R-2,0,0,R+8);
+  grd.addColorStop(0,"#a08010");grd.addColorStop(.5,"#e0c040");grd.addColorStop(1,"#a08010");
+  ctx.fillStyle=grd;ctx.fill();
+
+  // Segments
+  for(let i=0;i<NUM;i++){
+    const a0=i*SLOT-Math.PI/2+wheelAngle;
+    const a1=(i+1)*SLOT-Math.PI/2+wheelAngle;
+    const seg=SEGMENTS[i];
+    const col=COLORS[seg];
+
+    // Outer stripe
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,a0,a1);ctx.closePath();
+    ctx.fillStyle=col.fr;ctx.fill();
+
+    // Inner fill (slightly smaller radius)
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R*.88,a0,a1);ctx.closePath();
+    ctx.fillStyle=col.bg;ctx.fill();
+
+    // Divider line
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.lineTo(Math.cos(a0)*R,Math.sin(a0)*R);
+    ctx.strokeStyle="rgba(0,0,0,0.35)";ctx.lineWidth=1.2;ctx.stroke();
+
+    // Text
+    const aMid=(a0+a1)/2;
+    const tr=R*.68;
+    ctx.save();
+    ctx.rotate(aMid);
+    ctx.translate(tr,0);
+    // Flip text if in bottom half for readability
+    const absAngle=((aMid%(TWO_PI))+TWO_PI)%(TWO_PI);
+    if(absAngle>Math.PI/2&&absAngle<3*Math.PI/2){ctx.rotate(Math.PI)}
+    const label=ABBR[seg]||seg;
+    ctx.fillStyle="#fff";
+    ctx.font=BONUS.has(seg)?"bold 9px 'Segoe UI',sans-serif":"bold 15px 'Segoe UI',sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.shadowColor="rgba(0,0,0,0.5)";ctx.shadowBlur=3;
+    ctx.fillText(label,0,0);
+    ctx.shadowBlur=0;
+    ctx.restore();
+  }
+
+  // Center hub
+  const hubGrd=ctx.createRadialGradient(0,0,10,0,0,R_INNER);
+  hubGrd.addColorStop(0,"#d02020");hubGrd.addColorStop(1,"#801010");
+  ctx.beginPath();ctx.arc(0,0,R_INNER,0,TWO_PI);
+  ctx.fillStyle=hubGrd;ctx.fill();
+  ctx.strokeStyle="#c8a020";ctx.lineWidth=3;ctx.stroke();
+
+  // Center text
+  ctx.fillStyle="#f0c040";
+  ctx.font="bold 10px 'Segoe UI',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("CRAZY",0,-7);ctx.fillText("TIME",0,7);
+
+  ctx.restore();
+}
+
+function getWinningIdx(){
+  const a=(((-wheelAngle)%TWO_PI)+TWO_PI)%TWO_PI;
+  return Math.floor(a/SLOT)%NUM;
+}
+
+function spin(){
+  if(spinning)return;
+  spinning=true;
+  document.getElementById("spinBtn").disabled=true;
+
+  const force=parseInt(document.getElementById("force").value);
+  const weight=parseInt(document.getElementById("weight").value);
+  const preMoves=parseInt(document.getElementById("preMoves").value);
+
+  const bias=dealerPos*preMoves*0.35*SLOT;
+  const noise=(Math.random()-0.5)*SLOT*(11-force)*0.8;
+  const rotations=(2+force*0.8)*TWO_PI;
+  const delta=(rotations+bias+noise)*direction;
+  const exponent=2+(weight/3);
+  const dur=2500+force*200+weight*150;
+
+  animStartAngle=wheelAngle;
+  animDelta=delta;
+  animDur=dur;
+  animStart=performance.now();
+
+  // Animate with pre-moves visual
+  const preMoveDelta=dealerPos*preMoves*0.35*SLOT*direction;
+  const preDur=Math.min(preMoves*60,500);
+
+  function animatePre(ts){
+    const elapsed=ts-animStart;
+    if(elapsed<preDur&&preMoves>0){
+      const t=Math.min(elapsed/preDur,1);
+      const easeT=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      wheelAngle=animStartAngle+preMoveDelta*easeT;
+      drawWheel();
+      requestAnimationFrame(animatePre);
+    } else {
+      // Start main spin
+      const mainStart=performance.now();
+      const mainStartAngle=wheelAngle;
+      const mainDelta=delta-preMoveDelta;
+      function animateMain(ts2){
+        const el2=ts2-mainStart;
+        const t2=Math.min(el2/animDur,1);
+        const ease=1-Math.pow(1-t2,exponent);
+        wheelAngle=mainStartAngle+mainDelta*ease;
+        drawWheel();
+        if(t2<1){requestAnimationFrame(animateMain)}
+        else{onSpinComplete()}
+      }
+      requestAnimationFrame(animateMain);
+    }
+  }
+  requestAnimationFrame(animatePre);
+}
+
+function onSpinComplete(){
+  spinning=false;
+  document.getElementById("spinBtn").disabled=false;
+
+  const idx=getWinningIdx();
+  const sym=SEGMENTS[idx];
+  const isBonus=BONUS.has(sym);
+  const col=COLORS[sym];
+  const dealerKey=dealerPos===-1?"izq":dealerPos===0?"centro":"der";
+
+  // Record
+  const force=parseInt(document.getElementById("force").value);
+  const weight=parseInt(document.getElementById("weight").value);
+  const preMoves=parseInt(document.getElementById("preMoves").value);
+
+  history.push({
+    n:history.length+1,crupier:dealerKey,
+    direccion:direction===1?"horario":"antihorario",
+    movimientos_previos:preMoves,fuerza:force,peso:weight,
+    slot_idx:idx,resultado:sym,es_bono:isBonus
+  });
+
+  countBySymbol[sym]=(countBySymbol[sym]||0)+1;
+  countByDealer[dealerKey][sym]=(countByDealer[dealerKey][sym]||0)+1;
+
+  // Update result box
+  const rb=document.getElementById("resultBox");
+  rb.innerHTML=`<span class="symbol" style="background:${col.bg};color:#fff">${sym}</span>
+    <div class="info"><div class="type">${isBonus?"🎰 BONUS":"🔢 NÚMERO"}</div>
+    <div>Slot #${idx} de 54</div></div>`;
+
+  updateMetrics();
+  updateDistribution();
+  updateCorrelation();
+
+  if(history.length>=10)document.getElementById("exportBtn").style.display="block";
+}
+
+function updateMetrics(){
+  const total=history.length;
+  document.getElementById("mTotal").textContent=total;
+  const bonusCount=history.filter(h=>h.es_bono).length;
+  document.getElementById("mBonus").textContent=total?((bonusCount/total*100).toFixed(1)+"%"):"0%";
+
+  // Max deviation
+  let maxDev=0,maxSym="—";
+  if(total>0){
+    DISPLAY_NAMES.forEach(s=>{
+      const obs=(countBySymbol[s]||0)/total;
+      const dev=Math.abs(obs-THEO[s]);
+      if(dev>maxDev){maxDev=dev;maxSym=s}
+    });
+    document.getElementById("mDevSym").textContent=maxSym;
+    document.getElementById("mDevSym").style.fontSize=maxSym.length>3?".9rem":"1.4rem";
+  }
+}
+
+function updateDistribution(){
+  const total=history.length||1;
+  const panel=document.getElementById("distPanel");
+  let html="";
+  DISPLAY_NAMES.forEach(s=>{
+    const col=COLORS[s];
+    const obs=(countBySymbol[s]||0)/total;
+    const theo=THEO[s];
+    const diff=obs-theo;
+    const pct=(obs*100).toFixed(1);
+    const theoPct=(theo*100).toFixed(1);
+    const barW=Math.min(obs/0.45*100,100);
+    const arrow=diff>0.001?`<span style="color:var(--green)">↑</span>`:diff<-0.001?`<span style="color:var(--red)">↓</span>`:`<span style="color:var(--dim)">＝</span>`;
+    html+=`<div class="dist-row">
+      <div class="dot" style="background:${col.bg}"></div>
+      <div class="name">${s}</div>
+      <div class="bar-wrap"><div class="bar" style="width:${barW}%;background:${col.bg}"></div></div>
+      <div class="pcts">${pct}% / ${theoPct}%</div>
+      <div class="arrow">${arrow}</div>
+    </div>`;
+  });
+  panel.innerHTML=html;
+}
+
+function updateCorrelation(){
+  if(history.length<30){document.getElementById("corrCard").style.display="none";return}
+  document.getElementById("corrCard").style.display="block";
+  const grid=document.getElementById("corrGrid");
+  let html="";
+  ["izq","centro","der"].forEach(dk=>{
+    const label={izq:"◀ Izquierda",centro:"Centro",der:"Derecha ▶"}[dk];
+    const totalD=history.filter(h=>h.crupier===dk).length;
+    html+=`<div class="corr-col"><h4>${label} (${totalD})</h4>`;
+    if(totalD===0){html+="<div style='color:var(--dim);font-size:.7rem;text-align:center'>Sin datos</div>";
+    }else{
+      DISPLAY_NAMES.forEach(s=>{
+        const obs=(countByDealer[dk][s]||0)/totalD;
+        const theo=THEO[s];
+        const diff=obs-theo;
+        const cls=diff>0.03?"over":diff<-0.03?"under":"";
+        html+=`<div class="corr-row"><span>${ABBR[s]||s}</span><span class="cv ${cls}">${(obs*100).toFixed(1)}%</span></div>`;
+      });
+    }
+    html+="</div>";
+  });
+  grid.innerHTML=html;
+}
+
+function resetStats(){
+  history=[];countBySymbol={};
+  countByDealer={izq:{},centro:{},der:{}};
+  DISPLAY_NAMES.forEach(n=>{countBySymbol[n]=0;countByDealer.izq[n]=0;countByDealer.centro[n]=0;countByDealer.der[n]=0});
+  document.getElementById("resultBox").innerHTML='<span style="color:var(--dim);font-size:.9rem">Estadísticas reiniciadas</span>';
+  document.getElementById("exportBtn").style.display="none";
+  document.getElementById("corrCard").style.display="none";
+  updateMetrics();updateDistribution();
+}
+
+function exportData(){
+  const total=history.length;
+  const avgForce=history.reduce((a,h)=>a+h.fuerza,0)/total;
+  const dist={};const devs={};
+  DISPLAY_NAMES.forEach(s=>{
+    dist[s]=parseFloat(((countBySymbol[s]||0)/total).toFixed(4));
+    devs[s]=parseFloat((dist[s]-THEO[s]).toFixed(4));
+  });
+  const corr={};
+  ["izq","centro","der"].forEach(dk=>{
+    corr[dk]={};
+    const td=history.filter(h=>h.crupier===dk).length;
+    DISPLAY_NAMES.forEach(s=>{
+      corr[dk][s]=td?parseFloat(((countByDealer[dk][s]||0)/td).toFixed(4)):0;
+    });
+  });
+  const data={
+    sesion_id:Date.now().toString(),
+    total_giros:total,
+    parametros_usados:{
+      peso_ruleta:parseInt(document.getElementById("weight").value),
+      fuerza_promedio:parseFloat(avgForce.toFixed(2))
+    },
+    correlaciones:corr,
+    distribucion_observada:dist,
+    desviaciones_vs_teorica:devs,
+    giros_detallados:history
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`dealer_signature_${data.sesion_id}.json`;
+  a.click();
+}
+
+// Initial draw
+drawWheel();
+updateDistribution();
+</script>
+</body>
+</html>

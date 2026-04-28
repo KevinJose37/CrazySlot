@@ -251,15 +251,19 @@ def calcular_apuestas_fantasma(
         resultado["sin_fondos"] = True
         return resultado
 
-    # Determinar las intensidades por símbolo (RL vs Heurística)
+    # Determinar las intensidades por símbolo (RL + Heurística/Dealer)
     simbolo_intensidad = {}
-    if accion_rl is not None and np.sum(accion_rl) > 0:
-        for i, sym in enumerate(SIMBOLOS):
-            # La acción RL está entre 0 y 1
-            simbolo_intensidad[sym] = float(accion_rl[i])
-    else:
-        for sym in SIMBOLOS:
-            simbolo_intensidad[sym] = señales["señales"][sym]["score"]
+    for i, sym in enumerate(SIMBOLOS):
+        score_heur = señales["señales"][sym]["score"]
+        
+        if accion_rl is not None and np.sum(accion_rl) > 0:
+            # Mezclar: 70% RL + 30% Heurística/Dealer
+            # Esto permite que la IA 'sienta' la firma del dealer
+            val_rl = float(accion_rl[i])
+            simbolo_intensidad[sym] = (val_rl * 0.7) + (score_heur * 0.3)
+        else:
+            # Solo heurística (que ya incluye la firma del dealer)
+            simbolo_intensidad[sym] = score_heur
 
     # Ordenar símbolos por intensidad descendente
     simbolos_ordenados = sorted(

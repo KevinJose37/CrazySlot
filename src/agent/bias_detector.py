@@ -162,10 +162,31 @@ def analizar_estado(estado: Dict, historial: list[str] | None = None, phantom_st
     else:
         señal_global = "baja"
 
+    # --- Generar Razonamiento (para Dashboard y CLI) ---
+    razonamiento = []
+    for sym in top[:2]:
+        info = señales[sym]
+        if info["score"] >= 0.2:
+            name = NOMBRE_DISPLAY[sym]
+            r_gap = f"{name} lleva {info['gap_actual']} rondas sin caer (esperado: ~{info['gap_esperado']}). "
+            r_dev = ""
+            if abs(info["dev_50"]) > 0.03:
+                sign = "+" if info["dev_50"] > 0 else ""
+                r_dev = f"Dev. frecuencia: {sign}{info['dev_50_pct']}% sobre lo teórico."
+            razonamiento.append(f"• {r_gap}{r_dev}")
+
+    if cluster:
+        razonamiento.append("• 🔥 Modo Caliente de Bonus: >=3 bonus recientes.")
+
+    if not razonamiento:
+        razonamiento.append("• Sin anomalías fuertes detectadas en esta ronda.")
+
     return {
         "señales":      señales,
         "top_apuestas": top,
         "cluster_bonus": cluster,
         "señal_global": señal_global,
         "max_score":    max_score,
+        "confianza":    int(max_score * 100),
+        "razonamiento": razonamiento,
     }

@@ -14,7 +14,7 @@ entrenamiento:
   auto_retrain_cada_n_rondas: 500
 
 rutas:
-  modelo: "models/v1_adapted.zip"
+  modelo: "models/v1_adapted_nuevo.zip"
   buffer: "data/experience_buffer.jsonl"
   historial: "data/historial_caidas.jsonl"
   logs: "logs/"

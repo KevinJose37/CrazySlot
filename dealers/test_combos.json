@@ -1,0 +1,363 @@
+{
+  "dealer_id": "test_combos",
+  "created_at": "2026-04-28T20:22:21.327508+00:00",
+  "last_seen": "2026-04-28T20:22:47.744022+00:00",
+  "total_rondas": 26,
+  "sesiones": [
+    {
+      "sesion_id": "SES_TEST_COMBOS",
+      "inicio": "2026-04-28T20:22:21.327508+00:00",
+      "fin": null,
+      "rondas": 0
+    },
+    {
+      "sesion_id": "SES_TEST_COMBOS",
+      "inicio": "2026-04-28T20:22:47.732917+00:00",
+      "fin": null,
+      "rondas": 0
+    }
+  ],
+  "historial_rondas": [
+    {
+      "ts": 1777407741.3275082,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3275082,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3295639,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3295639,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3319564,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3319564,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3332126,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.334218,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.334218,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.334218,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3367238,
+      "slot_inicio": 0,
+      "lado": "izq",
+      "vueltas": 1,
+      "intensidad": "largo",
+      "slot_caida": 10,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3367238,
+      "slot_inicio": 0,
+      "lado": "izq",
+      "vueltas": 1,
+      "intensidad": "largo",
+      "slot_caida": 10,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407741.3367238,
+      "slot_inicio": 0,
+      "lado": "izq",
+      "vueltas": 1,
+      "intensidad": "largo",
+      "slot_caida": 10,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777407767.7329175,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.733956,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7349546,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7349546,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7364607,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7369738,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7379801,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7389796,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7389796,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7399795,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1,
+      "intensidad": "medio",
+      "slot_caida": 1,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7430172,
+      "slot_inicio": 0,
+      "lado": "izq",
+      "vueltas": 1,
+      "intensidad": "largo",
+      "slot_caida": 10,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7440226,
+      "slot_inicio": 0,
+      "lado": "izq",
+      "vueltas": 1,
+      "intensidad": "largo",
+      "slot_caida": 10,
+      "sesion_idx": 2
+    },
+    {
+      "ts": 1777407767.7440226,
+      "slot_inicio": 0,
+      "lado": "izq",
+      "vueltas": 1,
+      "intensidad": "largo",
+      "slot_caida": 10,
+      "sesion_idx": 2
+    }
+  ],
+  "ultima_sesion": "2026-04-28T20:22:47.732917+00:00",
+  "lado_dominante": "der",
+  "intensidad_tipica": "medio",
+  "vueltas_prom_izq": 0.31952662721893493,
+  "vueltas_prom_der": 1.0,
+  "zona_aterrizaje": {
+    "izq": {
+      "corto": [],
+      "medio": [],
+      "largo": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "der": {
+      "corto": [],
+      "medio": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "largo": []
+    },
+    "centro": {
+      "corto": [],
+      "medio": [],
+      "largo": []
+    }
+  },
+  "slot_counts": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "model_version": 0
+}

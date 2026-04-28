@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crazy Time — Real-Time Advisor Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050810;
+            --card: #0f172a;
+            --card-br: #1e293b;
+            --accent: #facc15;
+            --accent-glow: rgba(250, 204, 21, 0.3);
+            --text: #f8fafc;
+            --dim: #94a3b8;
+            --ct: #ef4444; --cf: #f59e0b; --ch: #10b981; --pa: #8b5cf6;
+            --n10: #06b6d4; --n5: #3b82f6; --n2: #94a3b8; --n1: #475569;
+            --pos: #10b981; --neg: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            padding: 20px;
+            overflow-x: hidden;
+            padding-bottom: 320px; /* Espacio para el panel fijo (locate panel es más alto) */
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+        .full-width { grid-column: 1 / -1; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-br);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .card-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--dim);
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- STATS --- */
+        .stat-row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .stat-box {
+            flex: 1;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            padding: 15px;
+            border-radius: 16px;
+            border-bottom: 3px solid var(--accent);
+        }
+        .stat-label { font-size: 0.7rem; color: var(--dim); margin-bottom: 5px; }
+        .stat-value { font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono'; }
+        .stat-sub-row { display: flex; gap: 10px; margin-top: 8px; font-size: 0.7rem; font-family: 'JetBrains Mono'; }
+        .stat-sub { background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 6px; }
+        .stat-sub span { color: var(--dim); margin-right: 4px; }
+
+        /* --- APUESTAS --- */
+        .bets-list { display: flex; flex-direction: column; gap: 8px; }
+        .bet-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 24px;
+            background: #1e293b;
+            border-radius: 12px;
+            border-left: 6px solid var(--dim);
+            font-size: 1.2rem;
+        }
+        .bet-sym { font-weight: 800; }
+        .bet-amt { font-family: 'JetBrains Mono'; font-weight: 800; color: var(--accent); }
+
+        /* --- RUEDA --- */
+        .wheel-strip {
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            padding: 20px 0;
+            scrollbar-width: none;
+            cursor: grab;
+            user-select: none;
+        }
+        .wheel-strip.active { cursor: grabbing; }
+        .slot {
+            min-width: 55px;
+            height: 90px;
+            background: #1e293b;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+        }
+        .slot.highlight-same { background: rgba(250, 204, 21, 0.1); border: 2px dashed rgba(250, 204, 21, 0.4); }
+        .slot.current { border: 2px solid var(--accent); box-shadow: 0 0 15px var(--accent-glow); transform: scale(1.05); z-index: 10; }
+        .slot.target { border: 2px solid #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); transform: scale(1.05); z-index: 10; }
+        .slot-num { font-size: 0.6rem; color: var(--dim); margin-bottom: 4px; }
+        .slot-sym { font-weight: 800; font-size: 1rem; }
+        .heat-bar { height: 4px; width: 80%; border-radius: 2px; margin-top: 8px; }
+
+        /* --- CONTROL PANEL --- */
+        .control-section {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: linear-gradient(145deg, #0f172a, #1e293b);
+            border: 2px solid var(--accent);
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+        .control-form {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 100px; }
+        .form-group label { font-size: 0.8rem; color: var(--dim); text-transform: uppercase; }
+        .form-group select, .form-group input {
+            background: #0f172a;
+            border: 1px solid var(--card-br);
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            width: 100%;
+        }
+        .btn-submit {
+            background: var(--accent);
+            color: black;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+            min-width: 120px;
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 5px 15px var(--accent-glow); }
+        .fase-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        /* --- LOCATE PANEL --- */
+        .locate-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+        .locate-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .locate-label {
+            font-size: 0.65rem;
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 32px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .sym-btns {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .sym-btn {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            background: #1e293b;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .sym-btn:hover { transform: translateY(-2px); filter: brightness(1.3); }
+        .sym-btn.selected {
+            border-color: white;
+            box-shadow: 0 0 12px rgba(255,255,255,0.3);
+            transform: scale(1.08);
+        }
+        .locate-result {
+            background: rgba(250,204,21,0.08);
+            border: 1px solid rgba(250,204,21,0.3);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono';
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .candidate-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 2px solid var(--accent);
+            background: transparent;
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: 'JetBrains Mono';
+        }
+        .candidate-btn:hover { background: var(--accent); color: black; }
+        .bonus-side-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 2px solid #8b5cf6;
+            background: transparent;
+            color: #8b5cf6;
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: 'JetBrains Mono';
+        }
+        .bonus-side-btn:hover { background: #8b5cf6; color: white; }
+
+        .history-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .history-table th { text-align: left; color: var(--dim); padding: 8px; border-bottom: 1px solid var(--card-br); }
+        .history-table td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .badge-res { padding: 2px 6px; border-radius: 4px; font-weight: 800; font-size: 0.7rem; }
+        
+        .reasoning { font-size: 1.1rem; color: var(--dim); line-height: 1.6; white-space: pre-wrap; font-style: italic; }
+
+        .badge-model { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+        .badge-model.activo { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid #10b981; }
+        .badge-model.actualizando { background: rgba(250, 204, 21, 0.15); color: var(--accent); border: 1px solid var(--accent); animation: pulse-badge 1s infinite; }
+        .badge-model.inactivo { background: rgba(148, 163, 184, 0.1); color: var(--dim); border: 1px solid rgba(148, 163, 184, 0.2); }
+        @keyframes pulse-badge { 0%,100%{opacity:1} 50%{opacity:0.5} }
+        .dealer-bar {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 1px solid rgba(250,204,21,0.2);
+            border-radius: 16px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .dealer-kv { display: flex; flex-direction: column; gap: 2px; }
+        .dealer-kv-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
+        .dealer-kv-val { font-size: 1rem; font-weight: 800; font-family: 'JetBrains Mono'; }
+        .dealer-sep { width: 1px; height: 36px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
+        .weight-bar-wrap { flex: 1; min-width: 120px; }
+        .weight-bar-track { height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+        .weight-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.5s; }
+        .hot-zone-badge { padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 800; }
+        .loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 9999;
+            transition: 0.5s;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="loader" class="loading-overlay">
+        <h1 style="margin-bottom: 20px;">Cargando Advisor...</h1>
+        <div style="width: 50px; height: 50px; border: 5px solid var(--card-br); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- BANKROLLS -->
+        <div class="stat-row full-width">
+            <div class="stat-box">
+                <div class="stat-label">💰 BANKROLL REAL</div>
+                <div class="stat-value" id="val-br-real">$0</div>
+            </div>
+            <div class="stat-box" style="border-bottom-color: var(--pa)">
+                <div class="stat-label">👻 FANTASMA</div>
+                <div class="stat-value" id="val-br-fant">$0</div>
+                <div class="stat-sub-row">
+                    <div class="stat-sub"><span>MAX</span><b id="val-fant-max">$0</b></div>
+                    <div class="stat-sub"><span>MIN</span><b id="val-fant-min">$0</b></div>
+                    <div class="stat-sub"><span>PNL</span><b id="val-fant-pnl">$0</b></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DEALER MODEL STATUS BAR -->
+        <div class="dealer-bar full-width" id="dealer-bar">
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">🎰 Crupier</div>
+                <div class="dealer-kv-val" id="db-dealer-id" style="color:var(--accent)">—</div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">Rondas</div>
+                <div class="dealer-kv-val" id="db-rondas">0</div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="weight-bar-wrap">
+                <div class="dealer-kv-label">Dealer Weight</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="weight-bar-track" style="flex:1;">
+                        <div class="weight-bar-fill" id="db-weight-bar" style="width:0%"></div>
+                    </div>
+                    <span id="db-weight-val" style="font-size:0.85rem; font-weight:800; font-family:'JetBrains Mono'; color:var(--accent)">0%</span>
+                </div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">Modelo</div>
+                <div id="db-model-badge" class="badge-model inactivo">INACTIVO</div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">🔥 Zona Caliente</div>
+                <div id="db-hot-zone" class="hot-zone-badge" style="background:rgba(239,68,68,0.15); color:#ef4444">—</div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">Lado Dom.</div>
+                <div class="dealer-kv-val" id="db-lado" style="color:#a78bfa">—</div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">Intens. Típica</div>
+                <div class="dealer-kv-val" id="db-intens" style="color:#38bdf8">—</div>
+            </div>
+            <div class="dealer-sep"></div>
+            <div class="dealer-kv">
+                <div class="dealer-kv-label">Vueltas IZQ/DER</div>
+                <div class="dealer-kv-val" id="db-vueltas" style="color:var(--dim)">—</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>🧠 Recomendación Actual</span>
+                <span id="perfil-tag" style="background:rgba(250, 204, 21, 0.1); color:var(--accent); padding:2px 8px; border-radius:10px; font-size: 0.7rem;">MODERADO</span>
+            </div>
+            <div id="bets-container" class="bets-list">
+                <!-- Dinámico -->
+            </div>
+        </div>
+
+        <!-- HISTORIAL Y ANALISIS -->
+        <div class="card">
+            <div class="card-title">
+                <span>📊 Sesión y Análisis</span>
+                <span id="val-winrate" style="background:rgba(16, 185, 129, 0.1); color:var(--pos); padding:2px 8px; border-radius:10px; font-size: 0.7rem;">WR: 0%</span>
+            </div>
+            
+            <div style="max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+                <table class="history-table">
+                    <thead>
+                        <tr><th>#</th><th>Resultado</th><th>Mult</th><th>PnL (F)</th></tr>
+                    </thead>
+                    <tbody id="history-body">
+                        <!-- Últimas 10 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="border-top: 1px solid var(--card-br); padding-top: 20px;">
+                <div class="card-title" style="font-size: 0.8rem; margin-bottom: 10px; color: var(--accent);">🧠 Razonamiento IA</div>
+                <div class="reasoning" id="reason-box" style="margin-bottom: 20px;">Analizando...</div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="stat-sub"><span>PERFIL</span><b id="val-perfil">-</b></div>
+                    <div class="stat-sub"><span>SESGO</span><b id="val-sesgo">-</b></div>
+                    <div class="stat-sub" style="grid-column: 1 / -1;">
+                        <span>CONFIANZA</span>
+                        <div style="width: 100%; height: 6px; background: #0f172a; border-radius: 3px; margin-top: 5px; overflow: hidden;">
+                            <div id="val-conf-bar" style="width: 0%; height: 100%; background: var(--accent); transition: 0.5s;"></div>
+                        </div>
+                        <div id="val-conf-txt" style="text-align: right; font-size: 0.6rem; margin-top: 2px;">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RUEDA ACTUAL -->
+        <div class="card full-width">
+            <div class="card-title">
+                <span>🎡 MAPA DE RUEDA ACTUAL (Posición del Puntero)</span>
+                <span id="actual-label" style="font-size:0.7rem; color:var(--accent)">Esperando posición...</span>
+            </div>
+            <div id="wheel-strip-actual" class="wheel-strip">
+                <!-- Dinámico -->
+            </div>
+            <p style="font-size: 0.7rem; color: var(--dim); text-align: center; margin-top: 10px;">
+                Toca un slot para corregir la posición actual si el puntero está mal ubicado.
+            </p>
+        </div>
+
+        <!-- RUEDA PREDICCION -->
+        <div class="card full-width">
+            <div class="card-title">
+                <span>🎯 MAPA DE PREDICCIÓN FUTURA</span>
+                <span id="target-label" style="font-size:0.7rem; color:#3b82f6">Esperando firma...</span>
+            </div>
+            <div id="wheel-strip-target" class="wheel-strip">
+                <!-- Dinámico -->
+            </div>
+            <p style="font-size: 0.7rem; color: var(--dim); text-align: center; margin-top: 10px;">
+                Este mapa proyecta la zona probable de caída para la próxima tirada.
+            </p>
+        </div>
+
+
+        <!-- CONTROL PANEL (Fixed Footer) -->
+        <div class="card control-section">
+            <div class="card-title">
+                <span>🎮 CONTROL DE FLUJO</span>
+                <span id="fase-badge" class="fase-badge" style="background:var(--neg)">ESPERANDO</span>
+            </div>
+            <div id="control-form-container" class="control-form">
+                <p class="dim" style="font-size: 0.8rem;">Sincronizando con el Advisor...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const RUEDA = ["ct","1","2","5","1","2","pa","1","5","1","2","2","1","cf","1","1","10","2","ch","1","2","1","5","1","cf","1","5","2","10","1","pa","1","2","5","1","2","cf","1","10","1","5","1","ch","1","2","5","1","2","cf","2","1","10","2","1"];
+        const COLORS = {"ct":"#ef4444","cf":"#f59e0b","ch":"#10b981","pa":"#8b5cf6","10":"#06b6d4","5":"#3b82f6","2":"#94a3b8","1":"#475569"};
+        const ALL_SYMBOLS = ["1", "2", "5", "10", "coin_flip", "cash_hunt", "pachinko", "crazy_time"];
+        let lastFase = "";
+        let currentState = null; // Track full state for dynamic button reads
+
+        async function updateDashboard() {
+            try {
+                const res = await fetch('/state');
+                const state = await res.json();
+                
+                if (!state.sesion || !state.sesion.id) return;
+
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+
+                // --- Fase y Control ---
+                currentState = state;
+                updateControlPanel(state.fase, state);
+
+                // --- Finanzas ---
+                const s = state.sesion;
+                document.getElementById('val-br-real').innerText = `$${s.bankroll?.toLocaleString()}`;
+                document.getElementById('val-br-fant').innerText = `$${s.bankroll_f?.toLocaleString()}`;
+                
+                document.getElementById('val-fant-max').innerText = `$${s.max_pnl_f?.toLocaleString()}`;
+                document.getElementById('val-fant-min').innerText = `$${s.min_pnl_f?.toLocaleString()}`;
+                const pnlF = s.pnl_f || 0;
+                const pnlEl = document.getElementById('val-fant-pnl');
+                pnlEl.innerText = `${pnlF >= 0 ? '+' : ''}$${pnlF.toLocaleString()}`;
+                pnlEl.style.color = pnlF >= 0 ? 'var(--pos)' : 'var(--neg)';
+
+                // --- Recomendación ---
+                const rec = state.recomendacion;
+                if (rec) {
+                    document.getElementById('perfil-tag').innerText = rec.perfil?.toUpperCase() || "MODERADO";
+                    const betsCont = document.getElementById('bets-container');
+                    betsCont.innerHTML = '';
+                    const bets = rec.fantasma?.apuestas_fiat || {};
+                    
+                    if (Object.keys(bets).length === 0) {
+                        betsCont.innerHTML = '<div class="bet-item"><span>No hay señales claras</span></div>';
+                    } else {
+                        for (const [sym, val] of Object.entries(bets)) {
+                            const score = (rec.señales?.señales[sym]?.score || 0) * 100;
+                            const item = document.createElement('div');
+                            item.className = 'bet-item';
+                            item.style.borderLeftColor = COLORS[sym];
+                            item.innerHTML = `
+                                <div style="display:flex; flex-direction:column; gap:2px;">
+                                    <span class="bet-sym" style="color:${COLORS[sym]}">${sym.toUpperCase()}</span>
+                                    <span style="font-size: 0.7rem; color: var(--dim); font-family: 'JetBrains Mono';">Score: ${score.toFixed(0)}%</span>
+                                </div>
+                                <span class="bet-amt">$${val.toLocaleString()}</span>
+                            `;
+                            betsCont.appendChild(item);
+                        }
+                    }
+                    
+                    document.getElementById('reason-box').innerText = (rec.señales?.razonamiento || []).join("\n") || "Sin anomalías.";
+                    document.getElementById('val-perfil').innerText = (rec.perfil || "MODERADO").toUpperCase();
+                    document.getElementById('val-sesgo').innerText = (rec.señales?.señal_global || "NORMAL").toUpperCase();
+                    
+                    const conf = rec.señales?.confianza || 0;
+                    document.getElementById('val-conf-bar').style.width = `${conf}%`;
+                    document.getElementById('val-conf-txt').innerText = `${Math.round(conf)}%`;
+                }
+
+                // --- Historial (Ultimas 10) ---
+                if (state.historial) {
+                    const wr = state.sesion.wr_f || 0;
+                    document.getElementById('val-winrate').innerText = `WR: ${wr.toFixed(1)}%`;
+                    const histBody = document.getElementById('history-body');
+                    histBody.innerHTML = state.historial.slice().reverse().slice(0, 10).map(r => `
+                        <tr>
+                            <td>${r.ronda}</td>
+                            <td><span class="badge-res" style="background:${COLORS[r.resultado]}22; color:${COLORS[r.resultado]}">${r.resultado.toUpperCase()}</span></td>
+                            <td class="dim">${r.multiplicador ? 'x' + r.multiplicador : '-'}</td>
+                            <td style="color:${r.pnl_fantasma_ronda >= 0 ? 'var(--pos)' : 'var(--neg)'}">
+                                ${r.pnl_fantasma_ronda >= 0 ? '+' : ''}${r.pnl_fantasma_ronda?.toLocaleString()}
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                // --- Dealer Model Status Bar ---
+                const d = state.dealer;
+                if (d) {
+                    document.getElementById('db-dealer-id').innerText = d.id || '—';
+                    document.getElementById('db-rondas').innerText = d.n_obs ?? 0;
+                    const w = (d.dealer_weight || 0) * 100;
+                    document.getElementById('db-weight-bar').style.width = `${w}%`;
+                    document.getElementById('db-weight-val').innerText = `${w.toFixed(0)}%`;
+                    
+                    const badge = document.getElementById('db-model-badge');
+                    const ms = (d.model_status || 'INACTIVO').toUpperCase();
+                    badge.innerText = ms;
+                    badge.className = 'badge-model ' + (ms.startsWith('ACTIVO') ? 'activo' : ms === 'ACTUALIZANDO' ? 'actualizando' : 'inactivo');
+
+                    const hotEl = document.getElementById('db-hot-zone');
+                    if (d.hot_zone) {
+                        hotEl.innerText = d.hot_zone.toUpperCase();
+                        hotEl.style.color = COLORS[d.hot_zone] || 'white';
+                        hotEl.style.background = (COLORS[d.hot_zone] || '#888') + '22';
+                    } else {
+                        hotEl.innerText = d.n_obs < 10 ? `${d.n_obs}/10 obs` : '—';
+                    }
+
+                    document.getElementById('db-lado').innerText = d.lado_dominante ? d.lado_dominante.toUpperCase() : '—';
+                    document.getElementById('db-intens').innerText = d.intensidad_tipica ? d.intensidad_tipica.toUpperCase() : '—';
+                    const vi = (d.vueltas_prom_izq || 0).toFixed(1);
+                    const vd = (d.vueltas_prom_der || 0).toFixed(1);
+                    document.getElementById('db-vueltas').innerText = d.vueltas_prom_izq ? `${vi} / ${vd}` : '—';
+                }
+
+                // --- Ruedas ---
+                const rueda = state.rueda;
+                if (rueda) {
+                    // 1. Rueda Actual (Dorado, Corrección habilitada)
+                    renderWheel(
+                        'wheel-strip-actual', 
+                        rueda.estado.slot_actual, 
+                        rueda.estado.slot_actual, 
+                        'current', 
+                        [], 
+                        true
+                    );
+                    document.getElementById('actual-label').innerText = rueda.estado.slot_actual !== null ? `📍 Puntero en Slot ${rueda.estado.slot_actual}` : "Esperando posición...";
+
+                    // 2. Rueda Predicción (Azul, Mapa de calor)
+                    renderWheel(
+                        'wheel-strip-target', 
+                        rueda.prediccion.slot_destino, 
+                        rueda.prediccion.slot_destino, 
+                        'target', 
+                        rueda.prediccion.slot_dist || [], 
+                        false
+                    );
+                    document.getElementById('target-label').innerText = rueda.prediccion.slot_destino !== null ? `🎯 Objetivo: Slot ${rueda.prediccion.slot_destino}` : "Esperando firma...";
+                }
+
+            } catch (e) { console.error(e); }
+        }
+
+        function renderWheel(containerId, centerIdx, highlightIdx, highlightClass, dists = [], isCorrectionEnabled = false) {
+            const strip = document.getElementById(containerId);
+            if (!strip) return;
+            strip.innerHTML = '';
+            
+            const isCenterValid = (centerIdx !== undefined && centerIdx !== null);
+            const center = isCenterValid ? centerIdx : 0;
+            const refSym = isCenterValid ? RUEDA[center] : null;
+            
+            const windowSize = 27; 
+            const maxProb = (dists && dists.length > 0) ? Math.max(...dists, 0.0001) : 0;
+
+            for (let i = -windowSize; i <= windowSize; i++) {
+                const idx = (center + i + 54) % 54;
+                const sym = RUEDA[idx];
+                const prob = dists[idx] || 0;
+                const slot = document.createElement('div');
+                
+                let classes = ['slot'];
+                if (idx == highlightIdx) classes.push(highlightClass);
+                // Resaltar símbolos de la misma categoría
+                if (refSym && sym === refSym && idx != center) classes.push('highlight-same');
+                
+                slot.className = classes.join(' ');
+                slot.dataset.sym = sym;
+                if (isCorrectionEnabled) {
+                    slot.onclick = () => sendCommand('fix_slot', {slot: idx});
+                }
+                
+                let heatHtml = '';
+                if (maxProb > 0) {
+                    const heat = (prob / maxProb);
+                    heatHtml = `<div class="heat-bar" style="background: rgba(239, 68, 68, ${heat}); box-shadow: 0 0 8px rgba(239, 68, 68, ${heat/2})"></div>`;
+                }
+
+                slot.innerHTML = `
+                    <div class="slot-num">${idx}</div>
+                    <div class="slot-sym" style="color:${COLORS[sym]}">${sym.toUpperCase()}</div>
+                    ${heatHtml}
+                `;
+                strip.appendChild(slot);
+            }
+        }
+        
+        // --- DRAG TO SCROLL ---
+        function initDragScroll(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+
+            el.addEventListener('mousedown', (e) => {
+                isDown = true;
+                el.classList.add('active');
+                startX = e.pageX - el.offsetLeft;
+                scrollLeft = el.scrollLeft;
+            });
+            el.addEventListener('mouseleave', () => { isDown = false; el.classList.remove('active'); });
+            el.addEventListener('mouseup', () => { isDown = false; el.classList.remove('active'); });
+            el.addEventListener('mousemove', (e) => {
+                if(!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - el.offsetLeft;
+                const walk = (x - startX) * 2;
+                el.scrollLeft = scrollLeft - walk;
+            });
+        }
+
+        initDragScroll('wheel-strip-actual');
+        initDragScroll('wheel-strip-target');
+
+        // Called when user clicks CONFIRMAR POSICIÓN — reads slot_actual at click time
+        function confirmSlot() {
+            const slot = currentState?.rueda?.estado?.slot_actual;
+            if (slot === null || slot === undefined) {
+                alert('No hay posición actual registrada.');
+                return;
+            }
+            sendCommand('fix_slot', { slot: slot });
+        }
+
+        // ──────────────────────────────────────────────────
+        //  LOCATE-BY-NEIGHBORS  (panel de localización rápida)
+        // ──────────────────────────────────────────────────
+        const BONUS_SYMS = ['ct','cf','ch','pa']; // crazy_time, coin_flip, cash_hunt, pachinko
+
+        // Mapping from short key → RUEDA key
+        const SYM_MAP = {
+            'ct':'ct','cf':'cf','ch':'ch','pa':'pa',
+            '1':'1','2':'2','5':'5','10':'10'
+        };
+        const SYM_LABELS = {
+            'ct':'CT','cf':'CF','ch':'CH','pa':'PA',
+            '1':'1','2':'2','5':'5','10':'10'
+        };
+        const SYM_ORDER = ['1','2','5','10','cf','ch','pa','ct'];
+
+        // State for the locate panel
+        let locSel = { ptr: null, izq: null, der: null };
+
+        function resolveNeighbors() {
+            const ptr = locSel.ptr;
+            const izq = locSel.izq;
+            const der = locSel.der;
+            if (!ptr) return null; // need at least pointer
+
+            let candidates = [];
+            for (let i = 0; i < 54; i++) {
+                if (RUEDA[i] !== ptr) continue;
+                const left  = RUEDA[(i - 1 + 54) % 54];
+                const right = RUEDA[(i + 1) % 54];
+                const matchIzq = !izq || left === izq;
+                const matchDer = !der || right === der;
+                if (matchIzq && matchDer) candidates.push(i);
+            }
+            return candidates;
+        }
+
+        // Find nearest bonus in direction from a slot
+        function nearestBonusDir(slotIdx, direction) {
+            // direction: +1 = right (der), -1 = left (izq)
+            for (let step = 1; step < 54; step++) {
+                const idx = (slotIdx + direction * step + 54) % 54;
+                if (BONUS_SYMS.includes(RUEDA[idx])) return { sym: RUEDA[idx], dist: step, idx };
+            }
+            return null;
+        }
+
+        function renderLocateResult() {
+            const box = document.getElementById('locate-result-box');
+            if (!box) return;
+            const candidates = resolveNeighbors();
+
+            if (!locSel.ptr) {
+                box.innerHTML = '<span style="color:var(--dim); font-size:0.8rem">Selecciona el símbolo en el puntero →</span>';
+                return;
+            }
+
+            if (!candidates || candidates.length === 0) {
+                box.innerHTML = '<span style="color:var(--neg)">⚠️ Sin coincidencias. Revisa los vecinos.</span>';
+                return;
+            }
+
+            if (candidates.length === 1) {
+                const c = candidates[0];
+                box.innerHTML = `
+                    <span>✅ Slot <b>${c}</b> [${RUEDA[c].toUpperCase()}]</span>
+                    <button class="candidate-btn" onclick="applyLocate(${c})">APLICAR ✓</button>
+                `;
+                return;
+            }
+
+            // Multiple candidates — check if adding a bonus-side hint resolves it
+            if (candidates.length === 2) {
+                // Show both + ask for bonus direction
+                const bonusHints = candidates.map(c => {
+                    const bIzq = nearestBonusDir(c, -1);
+                    const bDer = nearestBonusDir(c, +1);
+                    return {
+                        slot: c,
+                        izq: bIzq ? `${bIzq.sym.toUpperCase()}[${bIzq.dist}]` : '?',
+                        der: bDer ? `${bDer.sym.toUpperCase()}[${bDer.dist}]` : '?'
+                    };
+                });
+
+                box.innerHTML = `
+                    <span style="color:var(--dim); font-size:0.75rem; width:100%">2 candidatos — ¿Bono más cercano?</span>
+                    ${bonusHints.map(h => `
+                        <button class="candidate-btn" title="Slot ${h.slot}" onclick="applyLocate(${h.slot})">
+                            Slot ${h.slot} &nbsp;|&nbsp; IZQ: ${h.izq} &nbsp;|&nbsp; DER: ${h.der}
+                        </button>
+                    `).join('')}
+                `;
+                return;
+            }
+
+            // 3+ candidates — show them all as buttons
+            box.innerHTML = `
+                <span style="color:var(--dim); font-size:0.75rem; width:100%">${candidates.length} candidatos — agrega más vecinos o elige:</span>
+                ${candidates.map(c => `
+                    <button class="candidate-btn" onclick="applyLocate(${c})">
+                        Slot ${c} [${RUEDA[c].toUpperCase()}]
+                    </button>
+                `).join('')}
+            `;
+        }
+
+        function selectLocSym(role, sym) {
+            locSel[role] = sym;
+            // Update button states
+            const prefix = `loc-${role}-`;
+            document.querySelectorAll(`[id^="${prefix}"]`).forEach(b => b.classList.remove('selected'));
+            const btn = document.getElementById(`${prefix}${sym}`);
+            if (btn) btn.classList.add('selected');
+            renderLocateResult();
+        }
+
+        function clearLocSym(role) {
+            locSel[role] = null;
+            const prefix = `loc-${role}-`;
+            document.querySelectorAll(`[id^="${prefix}"]`).forEach(b => b.classList.remove('selected'));
+            renderLocateResult();
+        }
+
+        function applyLocate(slotIdx) {
+            sendCommand('fix_slot', { slot: slotIdx });
+            // Reset state
+            locSel = { ptr: null, izq: null, der: null };
+            SYM_ORDER.forEach(sym => {
+                ['ptr','izq','der'].forEach(role => {
+                    const btn = document.getElementById(`loc-${role}-${sym}`);
+                    if (btn) btn.classList.remove('selected');
+                });
+            });
+            const box = document.getElementById('locate-result-box');
+            if (box) box.innerHTML = '<span style="color:var(--pos)">✅ Posición aplicada.</span>';
+        }
+
+        function buildSymBtns(role, label) {
+            const colors = {'ct':'#ef4444','cf':'#f59e0b','ch':'#10b981','pa':'#8b5cf6','10':'#06b6d4','5':'#3b82f6','2':'#94a3b8','1':'#475569'};
+            const btns = SYM_ORDER.map(sym => {
+                const col = colors[sym];
+                return `<button
+                    id="loc-${role}-${sym}"
+                    class="sym-btn"
+                    style="border-color:${col}33; color:${col};"
+                    onclick="selectLocSym('${role}','${sym}')">
+                    ${SYM_LABELS[sym]}
+                </button>`;
+            }).join('');
+            return `
+                <div class="locate-row">
+                    <div class="locate-label">${label}</div>
+                    <div class="sym-btns">${btns}</div>
+                </div>`;
+        }
+
+        function updateControlPanel(fase, state) {
+            const container = document.getElementById('control-form-container');
+            const badge = document.getElementById('fase-badge');
+
+            // Siempre actualizamos el badge (es solo texto/color, no afecta inputs)
+            badge.innerText = fase;
+            badge.style.background = fase === "PRE_GIRO" ? "var(--accent)" : (fase === "RESULTADO" ? "var(--pos)" : "var(--dim)");
+            badge.style.color = (fase === "PRE_GIRO") ? "black" : "white";
+
+            // CRÍTICO: Si la fase no ha cambiado, no tocamos el innerHTML para no cerrar selects/inputs
+            // Excepto en ESPERANDO donde queremos ver los cambios de slot sin bloquear inputs.
+            if (lastFase === fase && fase !== "ESPERANDO") return;
+            
+            // Si es ESPERANDO, solo actualizamos si el slot_actual cambió realmente
+            if (fase === "ESPERANDO" && lastFase === fase) {
+                const currentSlot = state.rueda?.estado?.slot_actual;
+                const displayedSlot = container.querySelector('#displayed-slot-num')?.innerText;
+                if (displayedSlot === `Slot ${currentSlot}`) return; // Ya está actualizado
+            }
+
+            lastFase = fase;
+
+            if (fase === "ESPERANDO") {
+                const currentSlot = state.rueda?.estado?.slot_actual;
+                const currentSym  = state.rueda?.estado?.simbolo_actual || '?';
+                // Reset locate state on new ESPERANDO phase
+                locSel = { ptr: null, izq: null, der: null };
+                container.innerHTML = `
+                    <div class="locate-panel" id="locate-panel-root">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <span style="font-size:0.8rem; color:var(--dim)">
+                                📍 Actual: <strong id="displayed-slot-num" style="color:var(--accent)">Slot ${currentSlot}</strong> [${currentSym.toUpperCase()}]
+                            </span>
+                            <button class="btn-submit" style="padding:8px 18px; font-size:0.85rem; flex:0;" onclick="confirmSlot()">CONFIRMAR POSICIÓN ACTUAL</button>
+                        </div>
+                        <div style="font-size:0.7rem; color:var(--dim); letter-spacing:0.5px">⚡ LOCALIZACIÓN RÁPIDA — Selecciona símbolo en Puntero, luego vecinos</div>
+                        ${buildSymBtns('ptr','PTR')}
+                        ${buildSymBtns('izq','IZQ')}
+                        ${buildSymBtns('der','DER')}
+                        <div class="locate-result" id="locate-result-box">
+                            <span style="color:var(--dim); font-size:0.8rem">Selecciona el símbolo en el puntero →</span>
+                        </div>
+                    </div>
+                `;
+            } else if (fase === "PRE_GIRO") {
+                const defSim = state.rueda?.estado?.simbolo_actual || "1";
+                if (!window.preGiroState) window.preGiroState = { sim: defSim, lado: 'der' };
+
+                const colors = {'ct':'#ef4444','cf':'#f59e0b','ch':'#10b981','pa':'#8b5cf6','10':'#06b6d4','5':'#3b82f6','2':'#94a3b8','1':'#475569'};
+                
+                const simBtns = SYM_ORDER.map(s => {
+                    const isSel = window.preGiroState.sim === s;
+                    return `<button id="btn-pre-sim-${s}" class="sym-btn ${isSel ? 'selected' : ''}" 
+                        style="border-color:${isSel ? 'white' : colors[s]+'33'}; color:${colors[s]}; padding: 8px 10px; font-size: 0.9rem;"
+                        onclick="selectPreGiroSim('${s}')">
+                        ${SYM_LABELS[s]}
+                    </button>`;
+                }).join('');
+
+                const lados = [{k:'izq', l:'IZQ'}, {k:'centro', l:'CEN'}, {k:'der', l:'DER'}];
+                const ladoBtns = lados.map(l => {
+                    const isSel = window.preGiroState.lado === l.k;
+                    return `<button id="btn-pre-lado-${l.k}" class="sym-btn ${isSel ? 'selected' : ''}" 
+                        style="border-color:${isSel ? 'white' : 'var(--dim)'}; color:white; padding: 8px 15px; font-size: 0.9rem;"
+                        onclick="selectPreGiroLado('${l.k}')">
+                        ${l.l}
+                    </button>`;
+                }).join('');
+
+                container.innerHTML = `
+                    <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+                        <div class="locate-row">
+                            <div class="locate-label" style="width:40px;">SIM</div>
+                            <div class="sym-btns">${simBtns}</div>
+                        </div>
+                        <div class="locate-row">
+                            <div class="locate-label" style="width:40px;">LADO</div>
+                            <div class="sym-btns">${ladoBtns}</div>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:center; margin-top:5px;">
+                            <div class="form-group" style="flex:0.5;">
+                                <label>Vueltas</label>
+                                <input type="number" id="f-vueltas" step="0.1" value="" placeholder="Ej: 2.3">
+                            </div>
+                            <button class="btn-submit" onclick="submitPreGiro()" style="flex:1;">ENVIAR FIRMA</button>
+                            <button class="btn-submit" onclick="submitPreGiro(true)" style="background:transparent; color:white; border:1px solid var(--dim); flex:0.3;">SKIP</button>
+                        </div>
+                    </div>
+                `;
+            } else if (fase === "RESULTADO") {
+                if (!window.resState) window.resState = { res: null };
+
+                const colors = {'ct':'#ef4444','cf':'#f59e0b','ch':'#10b981','pa':'#8b5cf6','10':'#06b6d4','5':'#3b82f6','2':'#94a3b8','1':'#475569'};
+                const resBtns = SYM_ORDER.map(s => {
+                    const isSel = window.resState.res === s;
+                    return `<button id="btn-res-sym-${s}" class="sym-btn ${isSel ? 'selected' : ''}" 
+                        style="border-color:${isSel ? 'white' : colors[s]+'33'}; color:${colors[s]}; padding: 12px 14px; font-size: 1.1rem;"
+                        onclick="fastSubmitResult('${s}')">
+                        ${SYM_LABELS[s]}
+                    </button>`;
+                }).join('');
+
+                container.innerHTML = `
+                    <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+                        <div class="locate-row">
+                            <div class="locate-label" style="width:40px;">CAYÓ</div>
+                            <div class="sym-btns">${resBtns}</div>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:center; margin-top:5px;">
+                            <div class="form-group" style="flex:0.5;">
+                                <label>Mult</label>
+                                <input type="number" id="f-mult" value="" placeholder="Opcional (Ej: 1)">
+                            </div>
+                            <button class="btn-submit" style="background:var(--pos); flex:1;" onclick="submitResult()">CONFIRMAR</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `<p class="dim" style="font-size:0.8rem">Advisor procesando... Espera nueva ronda.</p>`;
+            }
+        }
+
+        function selectPreGiroSim(sym) {
+            window.preGiroState.sim = sym;
+            const colors = {'ct':'#ef4444','cf':'#f59e0b','ch':'#10b981','pa':'#8b5cf6','10':'#06b6d4','5':'#3b82f6','2':'#94a3b8','1':'#475569'};
+            SYM_ORDER.forEach(s => {
+                const b = document.getElementById(`btn-pre-sim-${s}`);
+                if (b) {
+                    if (s === sym) {
+                        b.classList.add('selected');
+                        b.style.borderColor = 'white';
+                    } else {
+                        b.classList.remove('selected');
+                        b.style.borderColor = colors[s] + '33';
+                    }
+                }
+            });
+        }
+
+        function selectPreGiroLado(lado) {
+            window.preGiroState.lado = lado;
+            ['izq', 'centro', 'der'].forEach(l => {
+                const b = document.getElementById(`btn-pre-lado-${l}`);
+                if (b) {
+                    if (l === lado) {
+                        b.classList.add('selected');
+                        b.style.borderColor = 'white';
+                    } else {
+                        b.classList.remove('selected');
+                        b.style.borderColor = 'var(--dim)';
+                    }
+                }
+            });
+        }
+
+        async function fastSubmitResult(sym) {
+            window.resState.res = sym;
+            const colors = {'ct':'#ef4444','cf':'#f59e0b','ch':'#10b981','pa':'#8b5cf6','10':'#06b6d4','5':'#3b82f6','2':'#94a3b8','1':'#475569'};
+            SYM_ORDER.forEach(s => {
+                const b = document.getElementById(`btn-res-sym-${s}`);
+                if (b) {
+                    if (s === sym) {
+                        b.classList.add('selected');
+                        b.style.borderColor = 'white';
+                    } else {
+                        b.classList.remove('selected');
+                        b.style.borderColor = colors[s] + '33';
+                    }
+                }
+            });
+            
+            const mVal = document.getElementById('f-mult')?.value;
+            // Si es un número (1, 2, 5, 10) y no hay multiplicador, enviar automáticamente
+            if (['1','2','5','10'].includes(sym) && !mVal) {
+                submitResult();
+            }
+        }
+
+        async function submitPreGiro(skip = false) {
+            const data = skip ? {skip: true} : {
+                simbolo_inicio: window.preGiroState?.sim || '1',
+                lado_crupier: window.preGiroState?.lado || 'der',
+                vueltas_acomodo: parseFloat(document.getElementById('f-vueltas')?.value) || 0,
+                intensidad: "medio"
+            };
+            await sendCommand("submit_pre_giro", { data });
+            window.preGiroState = null;
+        }
+
+        async function submitResult() {
+            if (!window.resState?.res) {
+                alert("Selecciona el símbolo que cayó");
+                return;
+            }
+            const data = {
+                resultado: window.resState.res,
+                multiplicador: parseInt(document.getElementById('f-mult')?.value) || 1
+            };
+            await sendCommand("submit_resultado", { data });
+            window.resState = null;
+        }
+
+        async function sendCommand(cmd, params) {
+            try {
+                await fetch('/command', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({cmd, ...params})
+                });
+                updateDashboard();
+            } catch(e) { console.error(e); }
+        }
+
+        setInterval(updateDashboard, 500);
+        updateDashboard();
+    </script>
+</body>
+</html>

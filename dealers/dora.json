@@ -1,0 +1,143 @@
+{
+  "dealer_id": "dora",
+  "created_at": "2026-04-28T20:36:32.716794+00:00",
+  "last_seen": "2026-04-28T20:43:49.180724+00:00",
+  "total_rondas": 4,
+  "sesiones": [
+    {
+      "sesion_id": "SES_1777408592",
+      "inicio": "2026-04-28T20:36:32.716794+00:00",
+      "fin": "2026-04-28T20:40:50.502643+00:00",
+      "rondas": 3
+    },
+    {
+      "sesion_id": "SES_1777408854",
+      "inicio": "2026-04-28T20:40:54.043053+00:00",
+      "fin": "2026-04-28T20:43:49.180724+00:00",
+      "rondas": 1
+    }
+  ],
+  "historial_rondas": [
+    {
+      "ts": 1777408724.4329052,
+      "slot_inicio": 11,
+      "lado": "izq",
+      "vueltas": 1.8,
+      "intensidad": "medio",
+      "slot_caida": 17,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777408772.6866043,
+      "slot_inicio": 43,
+      "lado": "der",
+      "vueltas": 2.3,
+      "intensidad": "medio",
+      "slot_caida": 40,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777408816.2069376,
+      "slot_inicio": 17,
+      "lado": "izq",
+      "vueltas": 2.3,
+      "intensidad": "medio",
+      "slot_caida": 19,
+      "sesion_idx": 1
+    },
+    {
+      "ts": 1777408988.0195296,
+      "slot_inicio": 0,
+      "lado": "der",
+      "vueltas": 1.8,
+      "intensidad": "medio",
+      "slot_caida": 52,
+      "sesion_idx": 2
+    }
+  ],
+  "ultima_sesion": "2026-04-28T20:40:54.043053+00:00",
+  "lado_dominante": "izq",
+  "intensidad_tipica": "medio",
+  "vueltas_prom_izq": 1.9666666666666668,
+  "vueltas_prom_der": 1.3125,
+  "zona_aterrizaje": {
+    "izq": {
+      "corto": [],
+      "medio": [
+        17,
+        19
+      ],
+      "largo": []
+    },
+    "der": {
+      "corto": [],
+      "medio": [
+        40,
+        52
+      ],
+      "largo": []
+    },
+    "centro": {
+      "corto": [],
+      "medio": [],
+      "largo": []
+    }
+  },
+  "slot_counts": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "model_version": 0
+}

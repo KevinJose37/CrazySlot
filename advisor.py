@@ -14,8 +14,15 @@ Flujo:
 from __future__ import annotations
 
 import argparse
+import sys
 import time
 from pathlib import Path
+
+# ── Forzar UTF-8 en Windows para soportar emojis y caracteres especiales ──────
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 from src.constants import PERFILES
 from src.data.ingester import cargar_historial, agregar_caida, get_resultados
@@ -31,19 +38,165 @@ from src.data.collector import guardar_experiencia, iniciar_sesion, cerrar_sesio
 from src.ui.advisor_cli import (
     clear_screen, render_header, render_recomendacion,
     render_last_round_status,
-    input_resultado_ronda, input_multiplicador, console
+    input_resultado_ronda, input_multiplicador, console,
+    render_dealer_panel, input_dealer_pre_giro,
+    render_wheel_map, input_corregir_slot,
 )
+from src import dealer_signature as ds
+from src import dealer_model as dm
+
+import json
+import threading
+import queue
+import msvcrt
+from http.server import HTTPServer, BaseHTTPRequestHandler
+
+DASHBOARD_COMMANDS = queue.Queue()
+DASHBOARD_STATE = {
+    "fase": "INICIO", # INICIO, PRE_GIRO, RESULTADO, ESPERANDO
+    "sesion": {
+        "id": None, "bankroll": 0, "pnl": 0, "ronda": 0,
+        "bankroll_f": 0, "pnl_f": 0,
+        "max_pnl": 0, "min_pnl": 0,
+        "max_pnl_f": 0, "min_pnl_f": 0,
+        "phantom_stats": {"aciertos": 0, "fallos": 0, "racha_aciertos": 0}
+    },
+    "recomendacion": {
+        "reales": {}, "fantasma": {},
+        "señales": {"razonamiento": [], "sesgos_detectados": []}, "perfil": "..."
+    },
+    "rueda": {
+        "prediccion": {"slot_destino": None, "slot_dist": []},
+        "estado": {"slot_actual": None, "simbolo_actual": "1"}
+    },
+    "dealer": {
+        "id": "Cargando...", "confiable": False, "n_obs": 0,
+        "dealer_weight": 0.0, "model_status": "INACTIVO", "hot_zone": None,
+        "lado_dominante": None, "intensidad_tipica": None,
+    },
+    "historial": []
+}
+
+class DashboardHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args): return # Silenciar logs en consola
+    
+    def do_GET(self):
+        if self.path == '/state':
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps(DASHBOARD_STATE).encode())
+        elif self.path == '/':
+            try:
+                with open('signature_dashboard.html', 'rb') as f:
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'text/html')
+                    self.end_headers()
+                    self.wfile.write(f.read())
+            except:
+                self.send_error(404)
+
+    def do_POST(self):
+        if self.path == '/command':
+            try:
+                content_length = int(self.headers['Content-Length'])
+                post_data = json.loads(self.rfile.read(content_length))
+                # Manejar comandos desde el dashboard
+                cmd = post_data.get("cmd")
+                if cmd in ["fix_slot", "submit_pre_giro", "submit_resultado"]:
+                    DASHBOARD_COMMANDS.put(post_data)
+                
+                self.send_response(200)
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(b'{"status":"ok"}')
+            except Exception as e:
+                self.send_error(500, str(e))
+
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.end_headers()
+
+def start_dashboard_server(port=8050):
+    try:
+        server = HTTPServer(('localhost', port), DashboardHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        return port
+    except Exception as e:
+        print(f"⚠️ Error al iniciar servidor dashboard: {e}")
+        return None
+
+def smart_input(prompt: str, fase: str, auto_mode: bool = False) -> str:
+    """Espera entrada del teclado o del Dashboard."""
+    if auto_mode: return ""
+    
+    global DASHBOARD_STATE
+    DASHBOARD_STATE["fase"] = fase
+    
+    console.print(f"[bold cyan]{prompt}[/bold cyan]", end="")
+    
+    while True:
+        try:
+            cmd_data = DASHBOARD_COMMANDS.get_nowait()
+            # Comandos transversales (pueden ocurrir en cualquier fase)
+            if cmd_data.get("cmd") == "fix_slot":
+                nuevo_slot = cmd_data.get("slot")
+                if nuevo_slot is not None:
+                    import src.dealer_signature as ds
+                    
+                    # Si el usuario hace clic en el que ya está marcado (dorado) en fase ESPERANDO, confirmar
+                    if fase == "ESPERANDO" and nuevo_slot == ds.get_estado_rueda().get("slot_actual"):
+                        console.print(f"\n[green]✅ Posición confirmada desde Dashboard.[/green]")
+                        return "confirm"
+
+                    ds.anclar_slot_exacto(nuevo_slot)
+                    # Actualizar estado para el dashboard
+                    DASHBOARD_STATE["rueda"]["estado"] = ds.get_estado_rueda()
+                    console.print(f"\n[green]✅ Slot corregido desde Dashboard a #{nuevo_slot} ({ds.RUEDA[nuevo_slot]})[/green]")
+                    # No retornamos, seguimos esperando el input real de la fase
+                    console.print(f"[bold cyan]{prompt}[/bold cyan]", end="")
+                continue
+
+            if fase == "PRE_GIRO" and cmd_data.get("cmd") == "submit_pre_giro":
+                console.print(f"\n[green]📥 Comando recibido desde Dashboard (Pre-Giro)[/green]")
+                return json.dumps(cmd_data)
+            if fase == "RESULTADO" and cmd_data.get("cmd") == "submit_resultado":
+                console.print(f"\n[green]📥 Comando recibido desde Dashboard (Resultado)[/green]")
+                return json.dumps(cmd_data)
+        except queue.Empty:
+            pass
+        
+        # 2. Revisar Teclado (Windows)
+        if msvcrt.kbhit():
+            # No consumimos el input aquí, solo avisamos que hay teclado
+            return "__KEYBOARD__"
+            
+        time.sleep(0.1)
+
 
 def run_advisor(
     bankroll_inicial: float,
     perfil: str,
     historial_path: Path,
     buffer_path: Path,
+    modelo_path: Path,
     ventanas: dict,
     auto_mode: bool = False,
     bankroll_fantasma_inicial: float = 50000.0,
     stop_after: int = 0,
+    signature_mode: bool = False,
+    dealer_id: str = "default",
+    use_dashboard: bool = False,
 ):
+    if use_dashboard:
+        port = start_dashboard_server()
+        console.print(f"[bold green]🌐 Dashboard activo en: http://localhost:{port}[/bold green]")
+
     if perfil not in PERFILES:
         console.print(f"[red]❌ Perfil '{perfil}' no existe.[/red]")
         return
@@ -68,6 +221,7 @@ def run_advisor(
     ultimo_mult_ui: float | None = None
     ultimo_pnl_real_ui: float | None = None
     ultimo_pnl_fantasma_ui: float | None = None
+    ultimo_resultado_real: str | None = None     # Para sugerir en dealer signature
 
     # ─── Estado del Mundo Fantasma ───────────────────────────────────────
     bankroll_fantasma = bankroll_fantasma_inicial
@@ -79,8 +233,30 @@ def run_advisor(
     phantom_wins = 0     # rondas donde la IA acertó AL MENOS UN símbolo en mente
     phantom_losses = 0   # rondas donde la IA falló todos los símbolos en mente
     
+    # ─── Dealer Signature: inicializar ─────────────────────────────────────────────────
+    ds_buffer_path = Path("data/dealer_signature_buffer.jsonl")
+    ds_pre_giro_datos: dict | None = None
+    if signature_mode:
+        ds.set_dealer(dealer_id)          # también inicializa dm internamente
+        dm.iniciar_sesion_dealer(sesion_id)
+        console.print(
+            f"[blue]🎯 Dealer Signature ACTIVO — Crupier: '[bold]{dealer_id}[/bold]'. "
+            f"Buffer: {ds_buffer_path}[/blue]"
+        )
+        # Info del modelo al arrancar
+        dm_info = dm.get_dealer_dashboard_info()
+        n_total = dm_info["rondas"]
+        if n_total >= 10:
+            console.print(
+                f"[cyan]🧠 Modelo Bayesiano cargado: {n_total} obs | "
+                f"dealer_weight={dm_info['dealer_weight']} | "
+                f"Zona caliente: {dm_info['hot_zone']}[/cyan]"
+            )
+        else:
+            console.print(f"[yellow]⚠️ Crupier nuevo o con pocas obs ({n_total}/10). Modo heurística.[/yellow]")
+    
     # ─── Inicializar Agente RL ───────────────────────────────────────────
-    agente_rl = CrazyTimeAgent("models/crazytime_ppo_v1.zip")
+    agente_rl = CrazyTimeAgent(modelo_path)
     if agente_rl.exists():
         console.print("[green]🧠 Cerebro PPO cargado para el mundo fantasma.[/green]")
     else:
@@ -135,32 +311,166 @@ def run_advisor(
                 ventana_10=ventanas["corta"]
             )
             
-            # 3. Analizar sesgos
+            # 3. Analizar sesgos (heurística base)
             señales = analizar_estado(estado, resultados, phantom_stats)
 
-            # 4. Decidir apuestas REALES
+            # 4. Decidir apuestas REALES y FANTASMA (Preliminar)
             apuestas = calcular_apuestas(
                 señales=señales,
                 bankroll_actual=bankroll,
                 bankroll_inicial=bankroll_inicial,
                 perfil_nombre=perfil
             )
-
-            # 4b. Obtener predicción del agente RL para el Fantasma
             from src.data.preprocessor import state_to_numpy
             estado_numpy = state_to_numpy(estado)
             accion_rl = agente_rl.predecir(estado_numpy) if agente_rl.exists() else None
-
-            # 4c. Decidir apuestas FANTASMA (siempre, impulsado por RL si existe)
+            
             apuestas_fantasma = calcular_apuestas_fantasma(
                 señales=señales,
                 bankroll_fantasma=bankroll_fantasma,
                 accion_rl=accion_rl,
             )
 
-            # 5. Mostrar a usuario (con sección fantasma + historial)
+            # ─── ACTUALIZAR ESTADO DEL DASHBOARD (Pre-Input) ───
+            if use_dashboard:
+                dm_info = dm.get_dealer_dashboard_info() if signature_mode else {}
+                DASHBOARD_STATE.update({
+                    "sesion": {
+                        "id": sesion_id, "bankroll": bankroll, "pnl": pnl, "ronda": rondas,
+                        "bankroll_f": bankroll_fantasma, "pnl_f": pnl_fantasma,
+                        "max_pnl": max_pnl, "min_pnl": min_pnl,
+                        "max_pnl_f": max_pnl_fantasma, "min_pnl_f": min_pnl_fantasma,
+                        "phantom_stats": phantom_stats
+                    },
+                    "recomendacion": {
+                        "reales": apuestas, "fantasma": apuestas_fantasma,
+                        "señales": señales, "perfil": perfil
+                    },
+                    "rueda": {
+                        "prediccion": ds.predict_next_landing(buffer_path=ds_buffer_path),
+                        "estado": ds.get_estado_rueda()
+                    },
+                    "dealer": {
+                        "id": dealer_id,
+                        "confiable": dm_info.get("confiable", False),
+                        "n_obs": dm_info.get("rondas", 0),
+                        "dealer_weight": dm_info.get("dealer_weight", 0.0),
+                        "model_status": dm_info.get("model_status", "INACTIVO"),
+                        "hot_zone": dm_info.get("hot_zone"),
+                        "lado_dominante": dm_info.get("lado_dominante"),
+                        "intensidad_tipica": dm_info.get("intensidad_tipica"),
+                        "vueltas_prom_izq": dm_info.get("vueltas_prom_izq", 0.0),
+                        "vueltas_prom_der": dm_info.get("vueltas_prom_der", 0.0),
+                        "top3_simbolos": dm_info.get("top3_simbolos", []),
+                    },
+                    "historial": historial_sesion[-10:]
+                })
+
+            # 5. MOSTRAR RECOMENDACIÓN INICIAL + MAPA DE RUEDA
+            # El mapa proyecta la tirada ACTUAL usando la posición donde quedó la ruleta
+            # en la ronda anterior y la regla de alternancia izq/der.
+            # Aparece aquí para que el usuario lo vea DURANTE la ventana de apuesta.
             render_recomendacion(apuestas, señales, perfil, apuestas_fantasma, historial_sesion)
+            if signature_mode:
+                _pred_ini = ds.predict_next_landing(buffer_path=ds_buffer_path)
+                _est_ini  = ds.get_estado_rueda()
+                render_wheel_map(_pred_ini, _est_ini, simbolo_caido=ultimo_resultado_real)
+                # Ofrecer corrección de slot si el mapa está mal
+                if not auto_mode and _est_ini.get("slot_actual") is not None:
+                    _fix_msg = "[dim]  ¿Índice incorrecto? Escribe 'fix' o haz clic en el Dashboard: [/dim]"
+                    _fix_input = smart_input(_fix_msg, "ESPERANDO")
+                    
+                    if _fix_input == "fix":
+                        _nuevo_slot = input_corregir_slot()
+                        if _nuevo_slot is not None:
+                            ds.anclar_slot_exacto(_nuevo_slot)
+
+            # ─── SIGNATURE: capturar pre-giro y REFINAR apuestas ───
+            ds_pre_giro_datos = None
+            if signature_mode and not auto_mode:
+                # Usar smart_input para permitir control desde dashboard
+                prompt_txt = "🎯 Firma del Crupier (o ENTER para saltar): "
+                raw_input = smart_input(prompt_txt, "PRE_GIRO")
+                
+                if raw_input:
+                    try:
+                        if raw_input == "__KEYBOARD__":
+                            from src.ui.advisor_cli import input_dealer_pre_giro
+                            ds_pre_giro_datos = input_dealer_pre_giro(default_simbolo=ultimo_resultado_real)
+                        # Si viene del Dashboard es un JSON
+                        elif raw_input.startswith('{'):
+                            cmd_data = json.loads(raw_input)
+                            if cmd_data.get("data", {}).get("skip"):
+                                ds_pre_giro_datos = None
+                            else:
+                                ds_pre_giro_datos = cmd_data["data"]
+                    except Exception as e:
+                        console.print(f"[red]Error procesando pre-giro: {e}[/red]")
+                        ds_pre_giro_datos = None
+
+                if ds_pre_giro_datos:
+                    # 1) Registrar inputs físicos
+                    ds.registrar_pre_giro(
+                        simbolo_inicio  = ds_pre_giro_datos["simbolo_inicio"],
+                        lado_crupier    = ds_pre_giro_datos["lado_crupier"],
+                        vueltas_acomodo = ds_pre_giro_datos["vueltas_acomodo"],
+                        intensidad      = ds_pre_giro_datos["intensidad"],
+                    )
+                    # 2) Obtener señal y mezclar
+                    ds_perfil_check = ds.get_perfil_resumen(buffer_path=ds_buffer_path)
+                    if ds_perfil_check["confiable"]:
+                        dealer_signal = ds.get_dealer_signal(
+                            simbolo_inicio = ds_pre_giro_datos["simbolo_inicio"],
+                            buffer_path    = ds_buffer_path,
+                        )
+                        señales = ds.mezclar_señal_dealer(señales, dealer_signal, ds_perfil_check["n_obs"])
+
+                        # 3) RE-CALCULAR con la firma refinada
+                        apuestas = calcular_apuestas(señales, bankroll, bankroll_inicial, perfil)
+                        apuestas_fantasma = calcular_apuestas_fantasma(señales, bankroll_fantasma, accion_rl)
+
+                        # 4) RE-RENDERIZAR con todo refinado: recs + mapa actualizado
+                        clear_screen()
+                        render_header(
+                            sesion_id, bankroll, pnl, rondas, phantom_stats,
+                            bankroll_fantasma=bankroll_fantasma, pnl_fantasma=pnl_fantasma,
+                            max_pnl=max_pnl, min_pnl=min_pnl,
+                            max_pnl_f=max_pnl_fantasma, min_pnl_f=min_pnl_fantasma,
+                        )
+                        render_recomendacion(apuestas, señales, perfil, apuestas_fantasma, historial_sesion)
+                        # Mapa refinado con el símbolo de inicio exacto que el usuario vio
+                        _pred_ref = ds.predict_next_landing(buffer_path=ds_buffer_path)
+                        _est_ref  = ds.get_estado_rueda()
+                        render_wheel_map(_pred_ref, _est_ref, simbolo_caido=ultimo_resultado_real)
+
+                    ds_perfil = ds.get_perfil_resumen(buffer_path=ds_buffer_path)
+                    render_dealer_panel(ds_perfil)
+                
+                # ─── ACTUALIZAR ESTADO DEL DASHBOARD (Post-Signature) ───
+                if use_dashboard:
+                    DASHBOARD_STATE.update({
+                        "recomendacion": {
+                            "reales": apuestas, "fantasma": apuestas_fantasma,
+                            "señales": señales, "perfil": perfil
+                        },
+                        "rueda": {
+                            "prediccion": ds.predict_next_landing(buffer_path=ds_buffer_path),
+                            "estado": ds.get_estado_rueda()
+                        }
+                    })
             
+            elif signature_mode and auto_mode:
+                # En modo automático, inferimos que el dealer giró hacia el lado predicho
+                pred_lado = ds.get_proximo_lado_predicho()
+                # Registramos un pre-giro "fantasma" para que la lógica de alternancia avance
+                ds.registrar_pre_giro(
+                    simbolo_inicio = ds.get_estado_rueda().get("simbolo_actual", "1"),
+                    lado_crupier   = pred_lado,
+                    vueltas_acomodo = 2.0, # Valor por defecto
+                    intensidad      = "medio"
+                )
+                console.print(f"[dim]🤖 Auto-Signature: Asumiendo giro desde la [bold]{pred_lado.upper()}[/bold][/dim]")
+
             # 6. Esperar resultado real
             if auto_mode:
                 from src.data.scraper import BONUS_SIMBOLOS
@@ -212,11 +522,23 @@ def run_advisor(
                         + (" — [dim]bonus terminado[/dim]" if r_norm in BONUS_SIMBOLOS else "")
                     )
             else:
-                resultado_ronda = input_resultado_ronda()
-                if not resultado_ronda:
-                    break # Salir si el usuario presionó Q
-                    
-                multiplicador = input_multiplicador(resultado_ronda)
+                raw_res = smart_input("¿Qué cayó realmente? (o Q para salir): ", "RESULTADO")
+                if not raw_res: break
+                
+                if raw_res == "__KEYBOARD__":
+                    from src.ui.advisor_cli import input_resultado_ronda, input_multiplicador
+                    resultado_ronda = input_resultado_ronda()
+                    if not resultado_ronda: break
+                    multiplicador = input_multiplicador(resultado_ronda)
+                elif raw_res.startswith('{'):
+                    cmd_data = json.loads(raw_res)
+                    resultado_ronda = cmd_data["data"]["resultado"]
+                    multiplicador = cmd_data["data"]["multiplicador"]
+                else:
+                    # Fallback por si acaso
+                    if raw_res.lower() == 'q': break
+                    resultado_ronda = ds.ALIAS_SIMBOLO.get(raw_res.strip().lower(), raw_res.strip().lower())
+                    multiplicador = input_multiplicador(resultado_ronda)
             
             # Actualizar stats de apuestas reales vs skip
             if apuestas.get("skip_round", False):
@@ -243,7 +565,33 @@ def run_advisor(
                 sesion_id=sesion_id,
                 path=historial_path
             )
-            
+
+            # 7b. Cerrar observación del dealer (si había pre-giro registrado)
+            if ds_pre_giro_datos is not None:
+                reg = ds.registrar_resultado(
+                    simbolo_caido = resultado_ronda,
+                    buffer_path   = ds_buffer_path,
+                )
+                # Registrar en el motor Bayesiano/KDE
+                if reg is not None and signature_mode:
+                    try:
+                        dm.registrar_observacion(
+                            slot_inicio    = reg["slot_inicio_inf"],
+                            lado_crupier   = reg["lado_crupier"],
+                            vueltas_acomodo = reg["vueltas_acomodo"],
+                            intensidad     = reg["intensidad"],
+                            slot_caida     = reg["slot_caida_real"],
+                        )
+                    except Exception:
+                        pass
+            else:
+                # Aunque no haya pre-giro, actualizar siempre la posición del puntero
+                # para que el mapa de rueda y la alternancia funcionen en TODA ronda
+                ds.actualizar_posicion_rueda(resultado_ronda)
+
+            # Guardar para sugerir en la siguiente ronda
+            ultimo_resultado_real = resultado_ronda
+
             # 8. Actualizar finanzas (asumiendo que el usuario siguió la recomendación)
             # Descontamos lo apostado
             total_apostado = apuestas["total_fiat"]
@@ -331,7 +679,7 @@ def run_advisor(
             ultimo_pnl_fantasma_ui = ganancia_f
 
             # Añadir al historial de sesión para la tabla
-            historial_sesion.append({
+            r_record = {
                 "ronda":              rondas,
                 "resultado":          resultado_ronda,
                 "multiplicador":      multiplicador if multiplicador and multiplicador > 1 else None,
@@ -339,7 +687,44 @@ def run_advisor(
                 "total_apostado_f":   apuestas_fantasma.get("total_fiat", 0) if apuestas_fantasma else 0,
                 "pnl_real_ronda":     bankroll - bankroll_antes,
                 "pnl_fantasma_ronda": ganancia_f,
-            })
+            }
+            historial_sesion.append(r_record)
+
+            # ─── ACTUALIZAR ESTADO DEL DASHBOARD (Fin de Ronda) ───
+            if use_dashboard:
+                try:
+                    dm_info = dm.get_dealer_dashboard_info() if signature_mode else {}
+                    ds_perfil = ds.get_perfil_resumen(buffer_path=ds_buffer_path)
+                    DASHBOARD_STATE.update({
+                        "fase": "ESPERANDO",
+                        "sesion": {
+                            "id": sesion_id, "bankroll": bankroll, "pnl": pnl, "ronda": rondas,
+                            "bankroll_f": bankroll_fantasma, "pnl_f": pnl_fantasma,
+                            "max_pnl": max_pnl, "min_pnl": min_pnl,
+                            "max_pnl_f": max_pnl_fantasma, "min_pnl_f": min_pnl_fantasma,
+                            "wr_f": (phantom_stats.get("wins_f", 0) / rondas * 100) if rondas > 0 else 0
+                        },
+                        "historial": historial_sesion[-15:],
+                        "dealer": {
+                            "id": dealer_id,
+                            "confiable": dm_info.get("confiable", ds_perfil.get("confiable", False)),
+                            "n_obs": dm_info.get("rondas", ds_perfil.get("n_obs", 0)),
+                            "dealer_weight": dm_info.get("dealer_weight", 0.0),
+                            "model_status": dm_info.get("model_status", "INACTIVO"),
+                            "hot_zone": dm_info.get("hot_zone"),
+                            "lado_dominante": dm_info.get("lado_dominante"),
+                            "intensidad_tipica": dm_info.get("intensidad_tipica"),
+                            "vueltas_prom_izq": dm_info.get("vueltas_prom_izq", 0.0),
+                            "vueltas_prom_der": dm_info.get("vueltas_prom_der", 0.0),
+                            "top3_simbolos": dm_info.get("top3_simbolos", []),
+                        },
+                        "rueda": {
+                            "prediccion": ds.predict_next_landing(buffer_path=ds_buffer_path),
+                            "estado": ds.get_estado_rueda()
+                        }
+                    })
+                except Exception as e:
+                    pass
 
             # Log de la ronda individual en la sesión
             registrar_ronda_sesion(
@@ -373,6 +758,12 @@ def run_advisor(
             max_pnl, ronda_max_pnl, min_pnl, ronda_min_pnl,
             max_pnl_fantasma, ronda_max_pnl_fantasma, min_pnl_fantasma, ronda_min_pnl_fantasma
         )
+        # Cerrar sesión del dealer y guardar su JSON
+        if signature_mode:
+            try:
+                dm.cerrar_sesion_dealer(sesion_id)
+            except Exception:
+                pass
         console.print(f"\n[bold green]✅ Sesión finalizada.[/bold green] Log guardado en {log_sesion}")
         console.print(f"Bankroll final: ${bankroll:,.0f} (PnL: {pnl:+,.0f})")
         
@@ -401,6 +792,36 @@ def run_advisor(
             wr = phantom_wins / total_ph * 100
             console.print(f" • Win rate en mente:         {wr:.1f}%")
 
+        # ─── Resumen Dealer Signature ──────────────────────────────────────────────
+        if signature_mode:
+            console.print("")
+            console.print("[bold blue]🎯 Dealer Signature:[/bold blue]")
+            try:
+                ds_resumen = ds.get_perfil_resumen(buffer_path=ds_buffer_path)
+                n_total = ds_resumen["n_obs"]
+                console.print(f" • Crupier registrado:  '{dealer_id}'")
+                console.print(f" • Observaciones totales acumuladas: {n_total}")
+                if ds_resumen["confiable"]:
+                    top3 = ds_resumen["top3_simbolos"]
+                    console.print(f" • Perfil: [green]CONFIABLE[/green]")
+                    console.print(f" • Zonas de caída más probables:")
+                    from src.constants import NOMBRE_DISPLAY
+                    for sym, prob in top3:
+                        nombre = NOMBRE_DISPLAY.get(sym, sym)
+                        console.print(f"   → {nombre}: {prob*100:.1f}%")
+                    bl = ds_resumen["bias_lado"]
+                    lado_dom = max(bl, key=lambda k: bl[k])
+                    il = ds_resumen["intensidad_freq"]
+                    intens_dom = max(il, key=lambda k: il[k])
+                    console.print(f" • Lado dominante: {lado_dom} ({bl[lado_dom]*100:.0f}%)")
+                    console.print(f" • Intensidad dominante: {intens_dom} ({il[intens_dom]*100:.0f}%)")
+                    console.print(f" • Vueltas de acomodo prom.: {ds_resumen['vuelta_media']:.1f}")
+                else:
+                    console.print(f" • Perfil: [yellow]ACUMULANDO[/yellow] ({n_total}/10 obs mín)")
+            except Exception as e:
+                console.print(f" • [dim]No se pudo leer resumen del dealer: {e}[/dim]")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="CrazyTime RL Advisor - Modo Vivo")
     parser.add_argument("--perfil", type=str, default="conservador", help="Perfil de riesgo")
@@ -409,6 +830,25 @@ if __name__ == "__main__":
                         help="Bankroll inicial del mundo fantasma en COP (default: 50000)")
     parser.add_argument("--auto", action="store_true", help="Obtiene los resultados automáticamente de la web")
     parser.add_argument("--stop", type=int, default=0, help="Detener después de N rondas (0 = infinito)")
+    parser.add_argument(
+        "--signature", action="store_true",
+        help="Activa el módulo Dealer Signature: pide datos del crupier "
+             "antes de cada giro e influye en las apuestas en tiempo real"
+    )
+    parser.add_argument(
+        "--dealer", type=str, default="default",
+        help="ID del crupier a registrar (default: \"default\"). "
+             "Usa nombres distintos para separar perfiles por crupier."
+    )
+    parser.add_argument(
+        "--lado", type=str, choices=["izq", "der"],
+        help="Lado inicial del crupier (izq/der) para alternancia automática."
+    )
+    parser.add_argument(
+        "--dashboard", action="store_true",
+        help="Lanza el dashboard web interactivo en http://localhost:8080"
+    )
+
 
     args = parser.parse_args()
 
@@ -423,6 +863,7 @@ if __name__ == "__main__":
     rutas = config.get("rutas", {})
     hist_path = Path(rutas.get("historial", "data/historial_caidas.jsonl"))
     buff_path = Path(rutas.get("buffer", "data/experience_buffer.jsonl"))
+    model_path = Path(rutas.get("modelo", "models/crazytime_ppo_v1.zip"))
 
     # El bankroll fantasma puede venir del CLI o del config.yaml
     bf_config = config.get("bankroll_fantasma", {}).get("inicial", 50000)
@@ -433,7 +874,16 @@ if __name__ == "__main__":
         "corta": config.get("entrenamiento", {}).get("ventana_corta", 10),
     }
 
+    if args.signature and args.lado:
+        from src.dealer_signature import ds
+        ds.set_ultimo_lado(args.lado)
+
     run_advisor(
-        args.bankroll, args.perfil, hist_path, buff_path, ventanas,
-        args.auto, bankroll_fantasma_inicial=bankroll_fantasma_arg, stop_after=args.stop
+        args.bankroll, args.perfil, hist_path, buff_path, model_path, ventanas,
+        args.auto,
+        bankroll_fantasma_inicial=bankroll_fantasma_arg,
+        stop_after=args.stop,
+        signature_mode=args.signature,
+        dealer_id=args.dealer,
+        use_dashboard=args.dashboard,
     )
